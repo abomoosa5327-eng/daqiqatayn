@@ -245,19 +245,19 @@
     if (d.src) {
       ctx.fillStyle = '#C49A52';
       ctx.font = '700 26px Tajawal, sans-serif';
-      ctx.fillText(d.src.length > 60 ? d.src.slice(0, 58) + '…' : d.src, W / 2, 1076);
+      ctx.fillText(d.src.length > 60 ? d.src.slice(0, 58) + '…' : d.src, W / 2, 1062);
     }
 
     // الكيو آر
     if (qrImg.complete && qrImg.naturalWidth) {
-      var qs = 168;
+      var qs = 158;
       ctx.fillStyle = '#FFFCF4';
-      roundRect(ctx, W / 2 - qs / 2 - 10, 1100, qs + 20, qs + 20, 16); ctx.fill();
-      ctx.drawImage(qrImg, W / 2 - qs / 2, 1110, qs, qs);
+      roundRect(ctx, W / 2 - qs / 2 - 10, 1082, qs + 20, qs + 20, 16); ctx.fill();
+      ctx.drawImage(qrImg, W / 2 - qs / 2, 1092, qs, qs);
     }
     ctx.fillStyle = '#6A6478';
     ctx.font = '700 22px Tajawal, sans-serif';
-    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, 1300);
+    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, 1292);
   }
 
   function makeBlob() {
