@@ -13,7 +13,9 @@
   var sheet = $('sheet'), sheetList = $('sheetList'), sheetBack = $('sheetBack'), stageBack = $('stageBack');
   var toastEl = $('toast'), canvas = $('canvas');
   var startEl = $('start'), startBack = $('startBack'), wheelCv = $('wheel');
-  var spinBtn = $('spinBtn'), gridBtn = $('gridBtn'), wheelBtn = $('wheelBtn');
+  var spinBtn = $('spinBtn'), wheelBtn = $('wheelBtn');
+  var choicesEl = $('choices'), wheelScreen = $('wheelScreen'), wheelThumb = $('wheelThumb');
+  var optWheel = $('optWheel'), optGrid = $('optGrid'), backBtn = $('backBtn');
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
@@ -160,6 +162,7 @@
       '</div>';
     card.scrollTop = 0;
     actions.hidden = false;
+    sfxCard();
     fitFaida();
     // الخط العربي بيتحمّل بعد أول رسم، فنعيد الضبط لما يخلص
     if (document.fonts && document.fonts.ready) {
@@ -171,8 +174,11 @@
   function fitFaida() {
     var p = card.querySelector('.faida');
     if (!p) return;
-    var MAX = 38, MIN = 15, size = MAX;
-    p.style.fontSize = MAX + 'px';
+    var len = (p.textContent || '').length;
+    // سقف الحجم حسب طول النص: القصير مضبوط مش مكبّر
+    var cap = len <= 70 ? 26 : len <= 160 ? 24 : len <= 320 ? 21 : len <= 650 ? 18 : len <= 1200 ? 16 : 14;
+    var MIN = 12, size = cap;
+    p.style.fontSize = cap + 'px';
     while (size > MIN && card.scrollHeight > card.clientHeight + 1) {
       size -= 1;
       p.style.fontSize = size + 'px';
@@ -398,6 +404,56 @@
     } catch (err) {}
   });
 
+  /* ---------- مؤثرات صوتية هادئة (نغمات قصيرة، من غير موسيقى) ---------- */
+  var AC = null;
+  function audioCtx() {
+    if (AC) return AC;
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function resumeAudio() {
+    var a = audioCtx();
+    if (a && a.state === 'suspended' && a.resume) a.resume().catch(function () {});
+  }
+  function tone(freq, when, dur, gain, type) {
+    var a = audioCtx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(gain, when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(when); o.stop(when + dur + 0.03);
+  }
+  function sfxTap() {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime;
+    tone(540, t, 0.09, 0.05, 'sine');
+    tone(810, t + 0.03, 0.08, 0.022, 'sine');
+  }
+  function sfxCard() {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime;
+    tone(587, t, 0.42, 0.045, 'sine');
+    tone(880, t + 0.07, 0.45, 0.028, 'sine');
+  }
+  function sfxSpin(durSec) {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime + 0.02, dt = 0.055, end = a.currentTime + durSec;
+    while (t < end) {
+      tone(1150, t, 0.045, 0.018, 'triangle');
+      dt *= 1.155;
+      t += dt;
+    }
+  }
+  function sfxStop() {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime;
+    tone(784, t, 0.30, 0.05, 'sine');
+    tone(1175, t + 0.05, 0.32, 0.025, 'sine');
+  }
+
   /* ---------- عجلة الفوائد ---------- */
   var WHEEL_N = 12;
   var wheelNums = [];
@@ -420,17 +476,15 @@
     drawWheel();
   }
 
-  function drawWheel() {
-    var cv = wheelCv, ctx = cv.getContext('2d');
-    var S = cv.width, R = S / 2, r = R - 10;
-    ctx.clearRect(0, 0, S, S);
+  function wheelSegments(ctx, R, r, S, withNums) {
     var seg = Math.PI * 2 / WHEEL_N;
     for (var i = 0; i < WHEEL_N; i++) {
       var a0 = i * seg - Math.PI / 2 - seg / 2;
       ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, r, a0, a0 + seg); ctx.closePath();
       ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,252,244,.9)'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,252,244,.9)'; ctx.lineWidth = Math.max(2, S * 0.005); ctx.stroke();
     }
+    if (!withNums) return;
     for (var j = 0; j < WHEEL_N; j++) {
       var mid = j * seg;
       ctx.save();
@@ -444,6 +498,13 @@
       ctx.fillText(ar(wheelNums[j] || 1), 0, 0);
       ctx.restore();
     }
+  }
+
+  function drawWheel() {
+    var cv = wheelCv, ctx = cv.getContext('2d');
+    var S = cv.width, R = S / 2, r = R - 10;
+    ctx.clearRect(0, 0, S, S);
+    wheelSegments(ctx, R, r, S, true);
     ctx.beginPath(); ctx.arc(R, R, R * 0.235, 0, Math.PI * 2);
     ctx.fillStyle = '#FFFCF4'; ctx.fill();
     ctx.strokeStyle = '#C49A52'; ctx.lineWidth = 5; ctx.stroke();
@@ -453,11 +514,22 @@
     ctx.fillText('دقيقتين', R, R);
   }
 
+  function drawThumb() {
+    var cv = wheelThumb, ctx = cv.getContext('2d');
+    var S = cv.width, R = S / 2, r = R - 4;
+    ctx.clearRect(0, 0, S, S);
+    wheelSegments(ctx, R, r, S, false);
+    ctx.beginPath(); ctx.arc(R, R, R * 0.26, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFCF4'; ctx.fill();
+  }
+
   function showStart() {
     if (!meta) return;
-    pickWheelNumbers();
+    choicesEl.hidden = false;
+    wheelScreen.hidden = true;
     startEl.hidden = false;
     document.body.classList.add('lock');
+    drawThumb();
   }
 
   function hideStart() {
@@ -465,11 +537,19 @@
     document.body.classList.remove('lock');
   }
 
+  function openWheel() {
+    choicesEl.hidden = true;
+    wheelScreen.hidden = false;
+    pickWheelNumbers();
+    setTimeout(spinWheel, 420);
+  }
+
   function spinWheel() {
     if (spinning || !wheelNums.length) return;
     spinning = true;
     spinBtn.disabled = true;
     spinBtn.textContent = 'العجلة تدور…';
+    sfxSpin(4.2);
     var k = Math.floor(Math.random() * WHEEL_N);
     var per = 360 / WHEEL_N;
     var base = Math.ceil(wheelRot / 360) * 360;
@@ -482,6 +562,7 @@
       spinBtn.textContent = 'لفّ العجلة';
       var pos = wheelNums[k];
       startEl.setAttribute('data-landed', String(pos));
+      sfxStop();
       setTimeout(function () {
         hideStart();
         openPos(pos, null);
@@ -489,9 +570,15 @@
     }, 4400);
   }
 
+  optWheel.addEventListener('click', function () { sfxTap(); openWheel(); });
+  optGrid.addEventListener('click', function () { sfxTap(); hideStart(); });
+  backBtn.addEventListener('click', function () {
+    sfxTap();
+    wheelScreen.hidden = true;
+    choicesEl.hidden = false;
+  });
   spinBtn.addEventListener('click', spinWheel);
-  gridBtn.addEventListener('click', function () { hideStart(); });
-  wheelBtn.addEventListener('click', showStart);
+  wheelBtn.addEventListener('click', function () { sfxTap(); showStart(); });
   startBack.addEventListener('click', function () { hideStart(); });
 
   /* ---------- الإقلاع ---------- */

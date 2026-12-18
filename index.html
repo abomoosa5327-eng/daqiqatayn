@@ -48,13 +48,36 @@
   <div class="start-back" id="startBack"></div>
   <div class="start-panel">
     <h2 class="start-title">كيف تحب أن تبدأ؟</h2>
-    <p class="start-sub">لفّ العجلة فتقف على رقم، أو افتح الشبكة واختر رقمك بنفسك.</p>
-    <div class="wheel-wrap">
-      <canvas id="wheel" width="720" height="720" role="img" aria-label="عجلة الفوائد"></canvas>
-      <span class="wheel-pin" aria-hidden="true"></span>
+    <p class="start-sub">اختر واحدة من الطريقتين.</p>
+
+    <div class="choices" id="choices">
+      <button id="optWheel" class="choice" type="button">
+        <span class="choice-art" aria-hidden="true"><canvas id="wheelThumb" width="240" height="240"></canvas></span>
+        <span class="choice-text">
+          <span class="choice-title">لفّ العجلة</span>
+          <span class="choice-desc">العجلة تختار لك رقمًا</span>
+        </span>
+      </button>
+
+      <button id="optGrid" class="choice" type="button">
+        <span class="choice-art" aria-hidden="true">
+          <span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </span>
+        <span class="choice-text">
+          <span class="choice-title">اختار رقم بنفسك</span>
+          <span class="choice-desc">افتح شبكة الأرقام واختر</span>
+        </span>
+      </button>
     </div>
-    <button id="spinBtn" class="btn btn-go spin-btn" type="button">لفّ العجلة</button>
-    <button id="gridBtn" class="btn-ghost" type="button">أو اختر رقمًا بنفسك</button>
+
+    <div class="wheel-screen" id="wheelScreen" hidden>
+      <div class="wheel-wrap">
+        <canvas id="wheel" width="720" height="720" role="img" aria-label="عجلة الفوائد"></canvas>
+        <span class="wheel-pin" aria-hidden="true"></span>
+      </div>
+      <button id="spinBtn" class="btn btn-go spin-btn" type="button">لفّ العجلة</button>
+      <button id="backBtn" class="btn-ghost" type="button">رجوع للاختيار</button>
+    </div>
   </div>
 </div>
 
