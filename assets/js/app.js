@@ -177,7 +177,7 @@
     var len = (p.textContent || '').length;
     // سقف الحجم حسب طول النص: القصير مضبوط مش مكبّر
     var cap = len <= 70 ? 26 : len <= 160 ? 24 : len <= 320 ? 21 : len <= 650 ? 18 : len <= 1200 ? 16 : 14;
-    var MIN = 12, size = cap;
+    var MIN = 14, size = cap;
     p.style.fontSize = cap + 'px';
     while (size > MIN && card.scrollHeight > card.clientHeight + 1) {
       size -= 1;
