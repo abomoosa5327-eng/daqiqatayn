@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دقيقتين — فائدة في دقيقتين</title>
+<meta name="description" content="بطاقات فوائد مختارة: اختر رقمًا تُفتح لك بطاقة فيها فائدة، واحفظها على جهازك أو شاركها.">
+<meta name="theme-color" content="#FBF3DF">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/logo-192.png">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <img class="brand-logo" src="assets/img/logo.webp" alt="شعار دقيقتين" width="96" height="96">
+    <div class="brand-text">
+      <h1>دقيقتين</h1>
+      <p>فائدة في دقيقتين</p>
+    </div>
+  </header>
+
+  <div class="bar">
+    <button id="secBtn" class="chip" type="button">
+      <span id="secLabel">كل الفوائد</span>
+      <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <span class="count" id="count">—</span>
+  </div>
+
+  <p class="hint">اختر رقمًا فتُفتح لك بطاقة فيها فائدة، ولكل زيارة توزيع جديد.</p>
+
+  <main id="deck" class="deck" aria-label="بطاقات الفوائد"></main>
+  <div id="sentinel" class="sentinel"></div>
+
+  <footer class="foot">
+    <p>الفوائد من موقع الكلم الطيب</p>
+  </footer>
+</div>
+
+<div id="stage" class="stage" hidden>
+  <div class="stage-back" id="stageBack"></div>
+  <div class="stage-wrap">
+    <article id="card" class="card" aria-live="polite"></article>
+    <div class="actions" id="actions" hidden>
+      <button id="saveBtn" class="btn btn-gold" type="button">حفظ على الجهاز</button>
+      <button id="shareBtn" class="btn btn-go" type="button">مشاركة</button>
+    </div>
+    <button id="closeBtn" class="btn-close" type="button">إغلاق</button>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-back" id="sheetBack"></div>
+  <div class="sheet-panel">
+    <h2 class="sheet-title">الأقسام</h2>
+    <div class="sheet-list" id="sheetList"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<canvas id="canvas" width="1080" height="1350" hidden></canvas>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
