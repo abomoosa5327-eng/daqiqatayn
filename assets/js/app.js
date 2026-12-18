@@ -99,9 +99,11 @@
     requestAnimationFrame(function () { stage.classList.add('on'); });
 
     var done = function (d) {
-      current = d;
-      renderCard(d);
-      if (tile) tile.classList.add('done');
+      cardFonts(d.text).then(function () {
+        current = d;
+        renderCard(d);
+        if (tile) tile.classList.add('done');
+      });
     };
 
     if (cache[pos]) { setTimeout(function () { done(cache[pos]); }, 120); return; }
@@ -128,10 +130,12 @@
   }
 
   function closeStage(backHome) {
+    stage.classList.add('closing');
     stage.classList.remove('on');
     document.body.classList.remove('lock');
     setTimeout(function () {
       stage.hidden = true;
+      stage.classList.remove('closing');
       // بعد إغلاق أي بطاقة نرجع للصفحة الافتتاحية، سواء اتفتحت من العجلة أو من الشبكة
       if (backHome !== false) showStart();
     }, 240);
@@ -169,10 +173,20 @@
     actions.hidden = false;
     sfxCard();
     fitFaida();
-    // الخط العربي بيتحمّل بعد أول رسم، فنعيد الضبط لما يخلص
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { if (current === d) fitFaida(); });
-    }
+  }
+
+  /* خطوط البطاقة تتجهز قبل الرسم عشان النص ما يتغيرش شكله بعد ما يبان */
+  function cardFonts(sample) {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var t = String(sample || 'فائدة').slice(0, 40);
+    return Promise.race([
+      Promise.all([
+        document.fonts.load('800 20px Almarai', t),
+        document.fonts.load('400 22px Lalezar', 'دقيقتين'),
+        document.fonts.load('700 13px Tajawal', 'مصدر')
+      ]).catch(function () {}),
+      new Promise(function (res) { setTimeout(res, 900); })
+    ]);
   }
 
   /* حجم خط الفائدة تلقائيًا: القصير يكبر والطويل يصغر من غير قص ولا تجاوز */
@@ -540,8 +554,10 @@
     startEl.hidden = false;
     document.body.classList.add('lock');
     drawThumb();
+    // نقيس ونظبط المقاسات والافتتاحية مخفية، وبعدين نعرضها مرة واحدة كاملة
+    startEl.style.visibility = 'hidden';
     fitLanding();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLanding);
+    startEl.style.visibility = '';
   }
 
   /* الافتتاحية تفضل في شاشة واحدة: لو المحتوى أطول من المتاح بنصغّر المقاسات شوية بالتدريج */
@@ -564,7 +580,7 @@
 
   function hideStart() {
     startEl.hidden = true;
-    document.body.classList.remove('lock');
+    if (stage.hidden) document.body.classList.remove('lock');
   }
 
   function openWheel() {
@@ -595,8 +611,8 @@
       startEl.setAttribute('data-landed', String(pos));
       sfxStop();
       setTimeout(function () {
-        hideStart();
         openPos(pos, null);
+        setTimeout(hideStart, 320);
       }, 900);
     }, 4400);
   }
@@ -622,6 +638,67 @@
     if (!wheelScreen.hidden) backToChoices();
   });
 
+  /* ---------- مشاركة الموقع: نسخ الوصف والرابط ---------- */
+  var SHARE_TEXT = 'المجالس العامرة — فائدة في دقيقتين\n' +
+    'اجعل لمجلسك نصيبًا من الذكر: اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.\n' +
+    SITE;
+  var shareSiteBtn = $('shareSiteBtn');
+
+  function legacyCopy(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, t.length);
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacyCopy(t); });
+    }
+    return Promise.resolve(legacyCopy(t));
+  }
+
+  if (shareSiteBtn) {
+    shareSiteBtn.addEventListener('click', function () {
+      sfxTap();
+      copyText(SHARE_TEXT).then(function (ok) {
+        if (ok) { toast('تم نسخ الوصف والرابط، الصقه في واتساب أو تليجرام', 3200); return; }
+        // لو المتصفح رفض النسخ، نفتح قائمة المشاركة بتاعته بدل ما نفشل في صمت
+        if (navigator.share) {
+          navigator.share({ title: 'دقيقتين', text: SHARE_TEXT, url: SITE }).catch(function () {
+            toast('تعذّر النسخ، جرّب مرة أخرى', 3200);
+          });
+          return;
+        }
+        toast('تعذّر النسخ، جرّب مرة أخرى', 3200);
+      });
+    });
+  }
+
+  /* ---------- تجهيز الخطوط والصور قبل أول عرض ---------- */
+  function whenReady() {
+    var tasks = [];
+    if (document.fonts && document.fonts.ready) tasks.push(document.fonts.ready.catch(function () {}));
+    var imgs = [].slice.call(document.querySelectorAll('.landing-mark, .brand-logo'));
+    imgs.forEach(function (im) {
+      if (im.complete && im.naturalWidth) return;
+      tasks.push(new Promise(function (res) {
+        im.addEventListener('load', res);
+        im.addEventListener('error', res);
+      }));
+    });
+    var cap = new Promise(function (res) { setTimeout(res, 1200); });
+    return Promise.race([Promise.all(tasks), cap]);
+  }
+
   /* ---------- الإقلاع ---------- */
   fetch('/api/meta', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -631,7 +708,7 @@
       countEl.textContent = ar(total) + ' فائدة';
       renderSections();
       buildDeck();
-      showStart();
+      whenReady().then(showStart);
     })
     .catch(function () {
       // لو فشل التحميل نعرض الصفحة نفسها عشان الرسالة تبان، بدل شاشة فاضية

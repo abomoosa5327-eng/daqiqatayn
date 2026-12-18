@@ -114,6 +114,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stage[hidden]{display:none}
 .stage-back{position:absolute;inset:0;background:rgba(11,30,54,.55);backdrop-filter:blur(6px);opacity:0;transition:opacity .28s ease}
 .stage.on .stage-back{opacity:1}
+.stage.closing .stage-back{opacity:1;transition:none}
 .stage-wrap{position:relative;width:min(480px,100%);max-height:100dvh;display:flex;flex-direction:column;gap:10px;align-items:center}
 
 .card{
@@ -234,7 +235,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 .frame{
   position:relative;width:100%;height:100%;border-radius:0;
-  padding:calc(15px + env(safe-area-inset-top)) 18px calc(17px + env(safe-area-inset-bottom));
+  padding:calc(18px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;justify-content:center;
   background:
     radial-gradient(130% 80% at 50% -10%, #FFFCF2 0%, rgba(255,252,242,0) 58%),
@@ -243,21 +244,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 .frame[hidden]{display:none}
 .frame:before{
-  content:"";position:absolute;inset:9px;
-  border:1.5px solid rgba(201,164,92,.55);pointer-events:none;
+  content:"";position:absolute;inset:11px;
+  border:1px solid rgba(201,164,92,.34);pointer-events:none;
 }
-.frame:after{
-  content:"";position:absolute;inset:14px;
-  border:1px solid rgba(201,164,92,.22);pointer-events:none;
+
+.top-actions{display:flex;justify-content:flex-end;width:100%;padding:0 2px}
+.share-site{
+  display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;
+  background:rgba(255,252,244,.82);border:1px solid rgba(201,164,92,.34);
+  color:var(--navy);font-family:var(--f-ui);font-weight:800;font-size:13.5px;
+  box-shadow:0 2px 0 rgba(201,164,92,.16);
 }
-.frame .orn{
-  position:absolute;width:34px;height:34px;opacity:.85;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M1 27V14A13 13 0 0 1 14 1h13' fill='none' stroke='%23C9A45C' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 27V15A8.5 8.5 0 0 1 15 6.5h11.5' fill='none' stroke='%23C9A45C' stroke-width='1' opacity='.5'/%3E%3Ccircle cx='7' cy='7' r='1.9' fill='%23C9A45C'/%3E%3C/svg%3E") no-repeat center/contain;
-}
-.orn-tl{top:5px;right:5px}
-.orn-tr{top:5px;left:5px;transform:scaleX(-1)}
-.orn-bl{bottom:5px;right:5px;transform:scaleY(-1)}
-.orn-br{bottom:5px;left:5px;transform:scale(-1,-1)}
+.share-site:active{transform:translateY(2px);box-shadow:none}
+.share-site svg{width:16px;height:16px;flex:0 0 16px}
 
 .landing-brand{display:flex;justify-content:center;padding-top:clamp(0px,.6svh,4px)}
 .landing-mark{
