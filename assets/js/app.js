@@ -12,6 +12,8 @@
   var secBtn = $('secBtn'), secLabel = $('secLabel'), countEl = $('count');
   var sheet = $('sheet'), sheetList = $('sheetList'), sheetBack = $('sheetBack'), stageBack = $('stageBack');
   var toastEl = $('toast'), canvas = $('canvas');
+  var startEl = $('start'), startBack = $('startBack'), wheelCv = $('wheel');
+  var spinBtn = $('spinBtn'), gridBtn = $('gridBtn'), wheelBtn = $('wheelBtn');
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
@@ -154,7 +156,24 @@
       '</div>';
     card.scrollTop = 0;
     actions.hidden = false;
+    fitFaida();
   }
+
+  /* حجم خط الفائدة تلقائيًا: القصير يكبر والطويل يصغر من غير قص ولا تجاوز */
+  function fitFaida() {
+    var p = card.querySelector('.faida');
+    if (!p) return;
+    var MAX = 38, MIN = 15, size = MAX;
+    p.style.fontSize = MAX + 'px';
+    while (size > MIN && card.scrollHeight > card.clientHeight + 1) {
+      size -= 1;
+      p.style.fontSize = size + 'px';
+    }
+  }
+
+  window.addEventListener('resize', function () {
+    if (!stage.hidden && current) fitFaida();
+  });
 
   /* ---------- صورة المشاركة ---------- */
   var logoImg = new Image(); logoImg.src = 'assets/img/logo.webp';
@@ -182,7 +201,34 @@
   }
 
   function drawShare(d) {
-    var W = 1080, H = 1350, ctx = canvas.getContext('2d');
+    var W = 1080, ctx = canvas.getContext('2d');
+    var maxW = W - 200;
+    var TOP = 430;              // بداية منطقة النص
+    var BOT = 350;              // ارتفاع التذييل: المصدر + الكيو آر + السطر
+    var LH = 1.8;
+    var sizes = [56, 52, 48, 44, 40, 36, 33, 30, 27, 25, 23];
+    var baseH = 1350;
+    var maxTextH = baseH - TOP - BOT;
+
+    ctx.font = '800 40px Almarai, Tajawal, sans-serif';
+    var chosen = null;
+    for (var i = 0; i < sizes.length; i++) {
+      ctx.font = '800 ' + sizes[i] + 'px Almarai, Tajawal, sans-serif';
+      var lines = wrapText(ctx, d.text, maxW);
+      if (lines.length * sizes[i] * LH <= maxTextH) { chosen = { size: sizes[i], lines: lines }; break; }
+    }
+    var H = baseH;
+    if (!chosen) {
+      var fs = 26;
+      ctx.font = '800 ' + fs + 'px Almarai, Tajawal, sans-serif';
+      var ls = wrapText(ctx, d.text, maxW);
+      var need = ls.length * fs * LH;
+      H = Math.ceil(TOP + need + BOT + 60);
+      chosen = { size: fs, lines: ls };
+    }
+
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
@@ -211,32 +257,13 @@
     ctx.font = '700 24px Tajawal, sans-serif';
     ctx.fillText('فائدة في دقيقتين', W / 2, 408);
 
-    var y0 = 432, y1 = 1032, maxW = W - 220;
-    var text = d.text;
-    var sizes = [52, 48, 44, 40, 36, 33, 30, 27];
-    var chosen = null;
-    for (var i = 0; i < sizes.length; i++) {
-      ctx.font = '500 ' + sizes[i] + 'px Tajawal, sans-serif';
-      var lines = wrapText(ctx, text, maxW);
-      if (lines.length * sizes[i] * 1.72 <= (y1 - y0)) { chosen = { size: sizes[i], lines: lines }; break; }
-    }
-    if (!chosen) {
-      var fs = 27;
-      ctx.font = '500 ' + fs + 'px Tajawal, sans-serif';
-      var ls = wrapText(ctx, text, maxW);
-      var maxLines = Math.floor((y1 - y0) / (fs * 1.72));
-      if (ls.length > maxLines) {
-        ls = ls.slice(0, maxLines);
-        ls[maxLines - 1] = ls[maxLines - 1].replace(/\s+\S*$/, '') + ' …';
-      }
-      chosen = { size: fs, lines: ls };
-    }
-
-    var lh = chosen.size * 1.72;
+    // نص الفائدة — Almarai ExtraBold، وحجم تلقائي بلا قص
+    var lh = chosen.size * LH;
     var blockH = chosen.lines.length * lh;
-    var y = y0 + Math.max(0, ((y1 - y0) - blockH) / 2) + chosen.size;
+    var areaH = H - TOP - BOT;
+    var y = TOP + Math.max(0, (areaH - blockH) / 2) + chosen.size;
     ctx.fillStyle = '#1E1B2E';
-    ctx.font = '500 ' + chosen.size + 'px Tajawal, sans-serif';
+    ctx.font = '800 ' + chosen.size + 'px Almarai, Tajawal, sans-serif';
     for (var k = 0; k < chosen.lines.length; k++) {
       ctx.fillText(chosen.lines[k], W / 2, y + k * lh);
     }
@@ -245,19 +272,19 @@
     if (d.src) {
       ctx.fillStyle = '#C49A52';
       ctx.font = '700 26px Tajawal, sans-serif';
-      ctx.fillText(d.src.length > 60 ? d.src.slice(0, 58) + '…' : d.src, W / 2, 1062);
+      ctx.fillText(d.src.length > 60 ? d.src.slice(0, 58) + '…' : d.src, W / 2, H - 300);
     }
 
-    // الكيو آر
+    // الكيو آر والسطر تحته، بمسافة ثابتة عن الإطار السفلي
     if (qrImg.complete && qrImg.naturalWidth) {
-      var qs = 158;
+      var qs = 150;
       ctx.fillStyle = '#FFFCF4';
-      roundRect(ctx, W / 2 - qs / 2 - 10, 1082, qs + 20, qs + 20, 16); ctx.fill();
-      ctx.drawImage(qrImg, W / 2 - qs / 2, 1092, qs, qs);
+      roundRect(ctx, W / 2 - qs / 2 - 10, H - 288, qs + 20, qs + 20, 16); ctx.fill();
+      ctx.drawImage(qrImg, W / 2 - qs / 2, H - 278, qs, qs);
     }
     ctx.fillStyle = '#6A6478';
     ctx.font = '700 22px Tajawal, sans-serif';
-    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, 1292);
+    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, H - 74);
   }
 
   function makeBlob() {
@@ -275,10 +302,18 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
+  function ensureFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load('800 40px Almarai', 'دقيقتين فائدة'),
+      document.fonts.load('400 54px Lalezar', 'دقيقتين'),
+      document.fonts.load('700 26px Tajawal', 'فائدة في دقيقتين')
+    ]).catch(function () {});
+  }
+
   saveBtn.addEventListener('click', function () {
     if (!current) return;
-    drawShare(current);
-    makeBlob().then(function (blob) {
+    ensureFonts().then(function () { drawShare(current); return makeBlob(); }).then(function (blob) {
       if (!blob) return;
       download(blob, 'daqiqatayn-' + current.pos + '.png');
       toast('تم حفظ البطاقة على جهازك');
@@ -287,8 +322,7 @@
 
   shareBtn.addEventListener('click', function () {
     if (!current) return;
-    drawShare(current);
-    makeBlob().then(function (blob) {
+    ensureFonts().then(function () { drawShare(current); return makeBlob(); }).then(function (blob) {
       var file = blob ? new File([blob], 'daqiqatayn-' + current.pos + '.png', { type: 'image/png' }) : null;
       var shareData = file && navigator.canShare && navigator.canShare({ files: [file] })
         ? { files: [file], text: 'فائدة في دقيقتين — ' + SITE }
@@ -343,6 +377,7 @@
     renderSections();
     closeSheet();
     buildDeck();
+    if (!startEl.hidden) pickWheelNumbers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -355,6 +390,99 @@
     } catch (err) {}
   });
 
+  /* ---------- عجلة الفوائد ---------- */
+  var WHEEL_N = 12;
+  var wheelNums = [];
+  var wheelRot = 0;
+  var spinning = false;
+
+  function poolSize() { return section === null ? total : meta.sections[section].count; }
+
+  function pickWheelNumbers() {
+    if (!meta) return;
+    var n = poolSize();
+    var count = Math.min(WHEEL_N, n);
+    var out = [], seen = {};
+    while (out.length < count) {
+      var v = 1 + Math.floor(Math.random() * n);
+      if (seen[v]) continue;
+      seen[v] = 1; out.push(v);
+    }
+    wheelNums = out;
+    drawWheel();
+  }
+
+  function drawWheel() {
+    var cv = wheelCv, ctx = cv.getContext('2d');
+    var S = cv.width, R = S / 2, r = R - 10;
+    ctx.clearRect(0, 0, S, S);
+    var seg = Math.PI * 2 / WHEEL_N;
+    for (var i = 0; i < WHEEL_N; i++) {
+      var a0 = i * seg - Math.PI / 2 - seg / 2;
+      ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, r, a0, a0 + seg); ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,252,244,.9)'; ctx.lineWidth = 4; ctx.stroke();
+    }
+    for (var j = 0; j < WHEEL_N; j++) {
+      var mid = j * seg;
+      ctx.save();
+      ctx.translate(R, R);
+      ctx.rotate(mid);
+      ctx.translate(0, -r * 0.70);
+      ctx.rotate(-mid);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFCF4';
+      ctx.font = '800 ' + Math.round(S * 0.072) + 'px Almarai, Tajawal, sans-serif';
+      ctx.fillText(ar(wheelNums[j] || 1), 0, 0);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(R, R, R * 0.235, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFCF4'; ctx.fill();
+    ctx.strokeStyle = '#C49A52'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#0B3A6C';
+    ctx.font = '400 ' + Math.round(S * 0.06) + 'px Lalezar, Tajawal, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('دقيقتين', R, R);
+  }
+
+  function showStart() {
+    if (!meta) return;
+    pickWheelNumbers();
+    startEl.hidden = false;
+    document.body.classList.add('lock');
+  }
+
+  function hideStart() {
+    startEl.hidden = true;
+    document.body.classList.remove('lock');
+  }
+
+  function spinWheel() {
+    if (spinning || !wheelNums.length) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'العجلة تدور…';
+    var k = Math.floor(Math.random() * WHEEL_N);
+    var per = 360 / WHEEL_N;
+    var base = Math.ceil(wheelRot / 360) * 360;
+    var target = base + 360 * (4 + Math.floor(Math.random() * 2)) + ((360 - k * per) % 360 + 360) % 360;
+    wheelRot = target;
+    wheelCv.style.transform = 'rotate(' + target + 'deg)';
+    setTimeout(function () {
+      spinning = false;
+      spinBtn.disabled = false;
+      spinBtn.textContent = 'لفّ العجلة';
+      var pos = wheelNums[k];
+      hideStart();
+      openPos(pos, null);
+    }, 4400);
+  }
+
+  spinBtn.addEventListener('click', spinWheel);
+  gridBtn.addEventListener('click', function () { hideStart(); });
+  wheelBtn.addEventListener('click', showStart);
+  startBack.addEventListener('click', function () { hideStart(); });
+
   /* ---------- الإقلاع ---------- */
   fetch('/api/meta', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -364,6 +492,7 @@
       countEl.textContent = ar(total) + ' فائدة';
       renderSections();
       buildDeck();
+      showStart();
     })
     .catch(function () {
       countEl.textContent = 'تعذّر التحميل';
