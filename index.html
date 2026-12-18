@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-<div class="page">
+<div class="page" id="page" hidden>
 
   <header class="head">
     <img class="brand-logo" src="assets/img/logo.webp" alt="شعار دقيقتين" width="96" height="96">
@@ -23,10 +23,6 @@
   </header>
 
   <div class="bar">
-    <button id="wheelBtn" class="chip chip-wheel" type="button" aria-label="عجلة الفوائد">
-      <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.3" opacity=".55"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
-      العجلة
-    </button>
     <button id="secBtn" class="chip" type="button">
       <span id="secLabel">كل الفوائد</span>
       <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -61,11 +57,11 @@
       <h1 class="landing-title">المجالس العامرة</h1>
       <div class="landing-rule" aria-hidden="true"><i></i><b></b><i></i></div>
 
-      <p class="intro">حتى تبقى قلوبنا يقظة، ونفوسنا حذرة، وأرواحنا مستعدة، كان لازمًا علينا خاصة في زمن المشغلات والملهيات والتفاهات والمشتتات أن يكون لنا فوائد في مجالسنا ولو في دقيقتين نحيي بها غفلة القلوب، ونشحذ بها الهمم ونقترب بها إلى علام الغيوب.</p>
+      <p class="intro">حتى تبقى قلوبنا يقظة، ونفوسنا حذرة، وأرواحنا مستعدة، كان لازمًا علينا خاصة في زمن المشغلات والملهيات والتفاهات والمشتتات أن يكون لنا فوائد في مجالسنا <span class="hl">ولو في دقيقتين</span> نحيي بها غفلة القلوب، ونشحذ بها الهمم ونقترب بها إلى علام الغيوب.</p>
 
       <div class="hadith">
         <span class="cap">حديث المجلس</span>
-        <p><span class="who">قال ﷺ:</span> ما جلس قومٌ مجلسًا لم يذكروا اللهَ فيه ولم يُصلّوا على نبيِّهم إلا كان عليهم تِرَةً، فإن شاء عذَّبهم وإن شاء غفر لهم</p>
+        <p><span class="who">قال ﷺ:</span> «ما جلس قومٌ مجلسًا لم يذكُروا اللهَ فيه ولم يُصلّوا على نبيِّهم إلا كان عليهم تِرَةً، فإن شاء عذَّبهم وإن شاء غفر لهم»</p>
       </div>
     </div>
 
@@ -73,7 +69,7 @@
       <button id="optWheel" class="choice" type="button">
         <span class="choice-art" aria-hidden="true"><canvas id="wheelThumb" width="240" height="240"></canvas></span>
         <span class="choice-text">
-          <span class="choice-title">لفّ العجلة</span>
+          <span class="choice-title">أدِر العجلة</span>
           <span class="choice-desc">العجلة تختار لك رقمًا</span>
         </span>
       </button>
@@ -83,12 +79,10 @@
           <span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </span>
         <span class="choice-text">
-          <span class="choice-title">اختار رقم بنفسك</span>
+          <span class="choice-title">اختر رقمًا بنفسك</span>
           <span class="choice-desc">افتح شبكة الأرقام واختر</span>
         </span>
       </button>
-    </div>
-
     </div>
 
     <div class="wheel-screen" id="wheelScreen" hidden>
@@ -99,6 +93,9 @@
       <button id="spinBtn" class="btn btn-go spin-btn" type="button">لفّ العجلة</button>
       <button id="backBtn" class="btn-ghost" type="button">رجوع للاختيار</button>
     </div>
+
+    </div>
+
   </div>
 </div>
 

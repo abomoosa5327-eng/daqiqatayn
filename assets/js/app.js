@@ -16,7 +16,7 @@
   var spinBtn = $('spinBtn'), wheelBtn = $('wheelBtn');
   var choicesEl = $('choices'), wheelScreen = $('wheelScreen'), wheelThumb = $('wheelThumb');
   var optWheel = $('optWheel'), optGrid = $('optGrid'), backBtn = $('backBtn');
-  var landingTop = $('landingTop'), frameEl = $('frame');
+  var landingTop = $('landingTop'), frameEl = $('frame'), pageEl = $('page');
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
@@ -116,21 +116,25 @@
         cache[pos] = res;
         done(res);
       } else {
-        closeStage();
+        closeStage(false);
         toast(res && res.error === 'busy' ? 'البطاقات كلها مشغولة الآن، جرّب بعد قليل.' : 'تعذّر فتح البطاقة، جرّب مرة أخرى.');
       }
     }).catch(function () {
       busy[pos] = false;
       if (tile) tile.classList.remove('loading');
-      closeStage();
+      closeStage(false);
       toast('لا يوجد اتصال، جرّب مرة أخرى.');
     });
   }
 
-  function closeStage() {
+  function closeStage(backHome) {
     stage.classList.remove('on');
     document.body.classList.remove('lock');
-    setTimeout(function () { stage.hidden = true; }, 240);
+    setTimeout(function () {
+      stage.hidden = true;
+      // بعد إغلاق أي بطاقة نرجع للصفحة الافتتاحية، سواء اتفتحت من العجلة أو من الشبكة
+      if (backHome !== false) showStart();
+    }, 240);
   }
 
   /* ---------- عرض البطاقة ---------- */
@@ -188,6 +192,7 @@
 
   window.addEventListener('resize', function () {
     if (!stage.hidden && current) fitFaida();
+    if (!startEl.hidden) fitLanding();
   });
 
   /* ---------- صورة المشاركة ---------- */
@@ -526,6 +531,8 @@
 
   function showStart() {
     if (!meta) return;
+    // الصفحة تظهر وراء الافتتاحية كخلفية ضبابية، ومش بتتفتح للاختيار غير من «اختر رقمًا بنفسك»
+    if (pageEl) pageEl.hidden = false;
     if (landingTop) landingTop.hidden = false;
     if (frameEl) frameEl.hidden = false;
     choicesEl.hidden = false;
@@ -533,6 +540,26 @@
     startEl.hidden = false;
     document.body.classList.add('lock');
     drawThumb();
+    fitLanding();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLanding);
+  }
+
+  /* الافتتاحية تفضل في شاشة واحدة: لو المحتوى أطول من المتاح بنصغّر المقاسات شوية بالتدريج */
+  function fitLanding() {
+    var L = document.querySelector('.start-panel.landing');
+    if (!L) return;
+    var F = document.getElementById('frame');
+    var over = function () {
+      if (L.scrollHeight > L.clientHeight + 1) return true;
+      return !!(F && !F.hidden && F.scrollHeight > F.clientHeight + 1);
+    };
+    L.style.setProperty('--ls', '1');
+    var s = 1, guard = 0;
+    while (guard++ < 10 && over()) {
+      s -= 0.05;
+      if (s < 0.8) break;
+      L.style.setProperty('--ls', String(s));
+    }
   }
 
   function hideStart() {
@@ -543,7 +570,6 @@
   function openWheel() {
     if (landingTop) landingTop.hidden = true;
     choicesEl.hidden = true;
-    if (frameEl) frameEl.hidden = true;
     wheelScreen.hidden = false;
     pickWheelNumbers();
     setTimeout(spinWheel, 420);
@@ -576,17 +602,25 @@
   }
 
   optWheel.addEventListener('click', function () { sfxTap(); openWheel(); });
-  optGrid.addEventListener('click', function () { sfxTap(); hideStart(); });
-  backBtn.addEventListener('click', function () {
+  optGrid.addEventListener('click', function () {
+    sfxTap();
+    if (pageEl) pageEl.hidden = false;
+    hideStart();
+  });
+  function backToChoices() {
     sfxTap();
     wheelScreen.hidden = true;
     if (frameEl) frameEl.hidden = false;
     if (landingTop) landingTop.hidden = false;
     choicesEl.hidden = false;
-  });
+  }
+  backBtn.addEventListener('click', backToChoices);
   spinBtn.addEventListener('click', spinWheel);
-  wheelBtn.addEventListener('click', function () { sfxTap(); showStart(); });
-  startBack.addEventListener('click', function () { hideStart(); });
+  if (wheelBtn) wheelBtn.addEventListener('click', function () { sfxTap(); showStart(); });
+  startBack.addEventListener('click', function () {
+    // الضغط على الجانب ما بينقلش للشبكة: لو العجلة مفتوحة نرجع للاختيار، وإلا نفضل في الرئيسية
+    if (!wheelScreen.hidden) backToChoices();
+  });
 
   /* ---------- الإقلاع ---------- */
   fetch('/api/meta', { cache: 'no-store' })
@@ -600,6 +634,8 @@
       showStart();
     })
     .catch(function () {
+      // لو فشل التحميل نعرض الصفحة نفسها عشان الرسالة تبان، بدل شاشة فاضية
+      if (pageEl) pageEl.hidden = false;
       countEl.textContent = 'تعذّر التحميل';
       deck.innerHTML = '';
       toast('تعذّر الاتصال بالموقع، أعد تحميل الصفحة.');
