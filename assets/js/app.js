@@ -141,8 +141,12 @@
   function renderCard(d) {
     card.className = 'card';
     var srcLine = d.src ? '<div class="src"><span>' + esc(d.src) + '</span></div>' : '';
+    var numHTML = d.pos
+      ? '<span class="card-no" style="color:' + COLORS[(d.pos * 3 + Math.floor(d.pos / 7)) % COLORS.length] + '">' + ar(d.pos) + '</span>'
+      : '';
     card.innerHTML =
       '<div class="card-top">' +
+        numHTML +
         '<img src="assets/img/logo.webp" alt="" width="44" height="44">' +
         '<div><div class="nm">دقيقتين</div><span class="sm">فائدة في دقيقتين</span></div>' +
       '</div>' +
@@ -157,6 +161,10 @@
     card.scrollTop = 0;
     actions.hidden = false;
     fitFaida();
+    // الخط العربي بيتحمّل بعد أول رسم، فنعيد الضبط لما يخلص
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (current === d) fitFaida(); });
+    }
   }
 
   /* حجم خط الفائدة تلقائيًا: القصير يكبر والطويل يصغر من غير قص ولا تجاوز */
@@ -473,8 +481,11 @@
       spinBtn.disabled = false;
       spinBtn.textContent = 'لفّ العجلة';
       var pos = wheelNums[k];
-      hideStart();
-      openPos(pos, null);
+      startEl.setAttribute('data-landed', String(pos));
+      setTimeout(function () {
+        hideStart();
+        openPos(pos, null);
+      }, 900);
     }, 4400);
   }
 
