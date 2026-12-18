@@ -639,9 +639,9 @@
   });
 
   /* ---------- مشاركة الموقع: نسخ الوصف والرابط ---------- */
-  var SHARE_TEXT = 'المجالس العامرة — فائدة في دقيقتين\n' +
-    'اجعل لمجلسك نصيبًا من الذكر: اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.\n' +
-    SITE;
+  var SHARE_TITLE = 'المجالس العامرة — فائدة في دقيقتين';
+  var SHARE_BODY = 'اجعل لمجلسك نصيبًا من الذكر: اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.';
+  var SHARE_TEXT = SHARE_TITLE + '\n' + SHARE_BODY + '\n' + SITE;
   var shareSiteBtn = $('shareSiteBtn');
 
   function legacyCopy(t) {
@@ -666,19 +666,28 @@
     return Promise.resolve(legacyCopy(t));
   }
 
+  /* النسخ هو الخطة البديلة: بيشتغل لما الجهاز ما يدعمش المشاركة الأصلية أو المشاركة تفشل */
+  function copyAndConfirm() {
+    copyText(SHARE_TEXT).then(function (ok) {
+      toast(ok ? 'تم نسخ الوصف والرابط، الصقه في واتساب أو تليجرام' : 'تعذّر النسخ، جرّب مرة أخرى', 3200);
+    });
+  }
+
   if (shareSiteBtn) {
     shareSiteBtn.addEventListener('click', function () {
-      sfxTap();
-      copyText(SHARE_TEXT).then(function (ok) {
-        if (ok) { toast('تم نسخ الوصف والرابط، الصقه في واتساب أو تليجرام', 3200); return; }
-        // لو المتصفح رفض النسخ، نفتح قائمة المشاركة بتاعته بدل ما نفشل في صمت
-        if (navigator.share) {
-          navigator.share({ title: 'دقيقتين', text: SHARE_TEXT, url: SITE }).catch(function () {
-            toast('تعذّر النسخ، جرّب مرة أخرى', 3200);
-          });
-          return;
-        }
-        toast('تعذّر النسخ، جرّب مرة أخرى', 3200);
+      // الأولوية لقائمة المشاركة الأصلية في الجهاز (واتساب/تليجرام/رسائل…)
+      var data = { title: SHARE_TITLE, text: SHARE_BODY, url: SITE };
+      var canShare = false;
+      try {
+        canShare = !!(navigator.share && (!navigator.canShare || navigator.canShare(data)));
+      } catch (e) { canShare = false; }
+      if (!canShare) { copyAndConfirm(); return; }
+      navigator.share(data).then(function () {
+        // الجهاز فتح قائمته والمستخدم اختار — مفيش رسالة زيادة
+      }, function (err) {
+        // لو المستخدم قفل القائمة بنفسه مش خطأ، وما ننسخشش من وراه
+        if (err && err.name === 'AbortError') return;
+        copyAndConfirm();
       });
     });
   }
