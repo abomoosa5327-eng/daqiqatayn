@@ -16,6 +16,7 @@
   var spinBtn = $('spinBtn'), wheelBtn = $('wheelBtn');
   var choicesEl = $('choices'), wheelScreen = $('wheelScreen'), wheelThumb = $('wheelThumb');
   var optWheel = $('optWheel'), optGrid = $('optGrid'), backBtn = $('backBtn');
+  var landingTop = $('landingTop'), frameEl = $('frame');
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
@@ -525,6 +526,8 @@
 
   function showStart() {
     if (!meta) return;
+    if (landingTop) landingTop.hidden = false;
+    if (frameEl) frameEl.hidden = false;
     choicesEl.hidden = false;
     wheelScreen.hidden = true;
     startEl.hidden = false;
@@ -538,7 +541,9 @@
   }
 
   function openWheel() {
+    if (landingTop) landingTop.hidden = true;
     choicesEl.hidden = true;
+    if (frameEl) frameEl.hidden = true;
     wheelScreen.hidden = false;
     pickWheelNumbers();
     setTimeout(spinWheel, 420);
@@ -575,6 +580,8 @@
   backBtn.addEventListener('click', function () {
     sfxTap();
     wheelScreen.hidden = true;
+    if (frameEl) frameEl.hidden = false;
+    if (landingTop) landingTop.hidden = false;
     choicesEl.hidden = false;
   });
   spinBtn.addEventListener('click', spinWheel);

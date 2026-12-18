@@ -215,6 +215,75 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .start-title{margin:0;font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.3;color:var(--navy);text-align:center}
 .start-sub{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink-soft);text-align:center}
 
+/* ---------- الصفحة الافتتاحية (المجالس العامرة) ---------- */
+.start-panel.landing{
+  background:none;border:0;box-shadow:none;padding:0;gap:0;
+  width:min(430px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;
+}
+.frame{
+  position:relative;width:100%;padding:14px 14px 16px;border-radius:26px;
+  background:
+    radial-gradient(130% 80% at 50% -10%, #FFFCF2 0%, rgba(255,252,242,0) 58%),
+    radial-gradient(90% 60% at 50% 112%, #F3E4BE 0%, rgba(243,228,190,0) 62%),
+    linear-gradient(180deg,#FEF9EC 0%,#FBF1DA 100%);
+  box-shadow:0 18px 40px rgba(30,27,46,.14), inset 0 0 0 1.5px #C9A45C, inset 0 0 0 7px rgba(201,164,92,.09);
+}
+.frame[hidden]{display:none}
+.frame:before{
+  content:"";position:absolute;inset:7px;border-radius:20px;
+  border:1px solid rgba(201,164,92,.5);pointer-events:none;
+}
+.frame .orn{
+  position:absolute;width:28px;height:28px;opacity:.8;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M1 27V14A13 13 0 0 1 14 1h13' fill='none' stroke='%23C9A45C' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 27V15A8.5 8.5 0 0 1 15 6.5h11.5' fill='none' stroke='%23C9A45C' stroke-width='1' opacity='.5'/%3E%3Ccircle cx='7' cy='7' r='1.9' fill='%23C9A45C'/%3E%3C/svg%3E") no-repeat center/contain;
+}
+.orn-tl{top:8px;right:8px}
+.orn-tr{top:8px;left:8px;transform:scaleX(-1)}
+.orn-bl{bottom:8px;right:8px;transform:scaleY(-1)}
+.orn-br{bottom:8px;left:8px;transform:scale(-1,-1)}
+
+.landing-brand{display:flex;justify-content:center;padding-top:4px}
+.landing-mark{width:84px;height:84px;filter:drop-shadow(0 8px 12px rgba(196,154,82,.30))}
+
+.landing-title{
+  margin:8px 0 0;text-align:center;
+  font-family:'Aref Ruqaa',var(--f-display);font-weight:700;
+  font-size:31px;line-height:1.45;
+  background:linear-gradient(180deg,#E7C787 0%,#BE9243 52%,#8C6323 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.7));
+}
+.landing-rule{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px}
+.landing-rule i{display:block;height:1.5px;width:62px;border-radius:2px;background:linear-gradient(90deg,rgba(201,164,92,0),#C9A45C)}
+.landing-rule i:last-child{background:linear-gradient(270deg,rgba(201,164,92,0),#C9A45C)}
+.landing-rule b{display:block;width:7px;height:7px;border-radius:50%;background:#C9A45C;box-shadow:0 0 0 3px rgba(201,164,92,.18)}
+
+.intro{
+  margin:0;text-align:center;font-family:var(--f-ui);font-weight:500;
+  font-size:16px;line-height:1.95;color:#2A2438;
+  text-wrap:balance;
+}
+
+.hadith{
+  position:relative;margin:12px 0 0;padding:10px 14px 12px;border-radius:18px;text-align:center;
+  background:linear-gradient(160deg,#12513A 0%,#0A3626 100%);
+  box-shadow:0 12px 24px rgba(10,54,38,.26), inset 0 0 0 1.5px rgba(233,201,128,.9), inset 0 0 0 5px rgba(255,255,255,.06);
+}
+.hadith .cap{
+  display:inline-block;font-family:var(--f-ui);font-size:11.5px;font-weight:700;
+  color:#F3DCA6;background:rgba(255,255,255,.08);border:1px solid rgba(233,201,128,.55);
+  border-radius:999px;padding:2px 12px;margin-bottom:8px;
+}
+.hadith p{margin:0;font-family:var(--f-q);font-weight:700;font-size:20px;line-height:1.85;color:#FBF3DF}
+.hadith p .who{color:#EFD49A}
+
+.landing .choices{margin-top:12px;gap:10px}
+.landing .choice{padding:9px 13px}
+.landing .choice-title{font-size:20px}
+.landing .choice-art{flex:0 0 56px;width:56px;height:56px}
+.landing #wheelThumb{width:48px;height:48px}
+.landing .mini-grid{width:34px;height:34px}
+
 /* الخياران: قسمان منفصلان */
 .choices{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:4px}
 .choices[hidden]{display:none}
