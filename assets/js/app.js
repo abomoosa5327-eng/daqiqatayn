@@ -149,18 +149,18 @@
         cache[pos] = res;
         done(res);
       } else if (res && res.ok) {
-        renderCardError('وصلت البطاقة ناقصة.');
+        renderCardError('وصلت بيانات البطاقة ناقصة.');
       } else {
         closeStage(false);
         if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
-        toast(res && res.error === 'busy' ? 'البطاقات كلها مشغولة الآن، جرّب بعد قليل.' : 'تعذّر فتح البطاقة، جرّب مرة أخرى.');
+        toast(res && res.error === 'busy' ? 'جميع البطاقات مشغولة الآن، حاول بعد قليل.' : 'تعذّر فتح البطاقة، حاول مرة أخرى.');
       }
     }, function (err) {
       if (tile) tile.classList.remove('loading');
       if (token !== openToken) return;
       closeStage(false);
       if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
-      toast(err && err.name === 'timeout' ? 'الاتصال بطيء، جرّب مرة أخرى.' : 'لا يوجد اتصال، جرّب مرة أخرى.');
+      toast(err && err.name === 'timeout' ? 'الاتصال بطيء، حاول مرة أخرى.' : 'لا يوجد اتصال، حاول مرة أخرى.');
     });
   }
 
@@ -489,11 +489,19 @@
     return n;
   }
 
+  /* صيغة عدد الكتب بالعربية: كتاب واحد، كتابين، ٣ كتب… */
+  function booksWord(n) {
+    if (n === 1) return 'كتاب واحد';
+    if (n === 2) return 'كتابين';
+    if (n <= 10) return ar(n) + ' كتب';
+    return ar(n) + ' كتابًا';
+  }
+
   function selectionLabel() {
     if (!meta) return 'تخصيص';
-    if (selected.length >= meta.books.length) return 'كل الكتب';
+    if (selected.length >= meta.books.length) return 'جميع الكتب';
     if (selected.length === 1) return meta.books[selected[0]].title;
-    return 'تخصيص · ' + ar(selected.length) + ' كتب';
+    return 'تخصيص · ' + booksWord(selected.length);
   }
 
   function renderBooks() {
@@ -520,7 +528,7 @@
     var i = +b.getAttribute('data-book');
     var at = selected.indexOf(i);
     if (at >= 0) {
-      if (selected.length === 1) { toast('لازم تختار كتابًا واحدًا على الأقل'); return; }
+      if (selected.length === 1) { toast('يجب اختيار كتاب واحد على الأقل'); return; }
       selected.splice(at, 1);
     } else {
       selected.push(i);
@@ -539,7 +547,7 @@
     buildDeck();
     if (!startEl.hidden) pickWheelNumbers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    toast('النتيجة من ' + (selected.length >= meta.books.length ? 'كل الكتب' : ar(selected.length) + ' كتب') + ' · ' + ar(total) + ' فائدة', 2600);
+    toast('النتيجة من ' + (selected.length >= meta.books.length ? 'جميع الكتب' : booksWord(selected.length)) + ' · ' + ar(total) + ' فائدة', 2600);
   }
   var sheetApplyBtn = $('sheetApply');
   if (sheetApplyBtn) sheetApplyBtn.addEventListener('click', applySelection);
@@ -739,7 +747,7 @@
     setTimeout(function () {
       spinning = false;
       spinBtn.disabled = false;
-      spinBtn.textContent = 'لفّ العجلة';
+      spinBtn.textContent = 'أدِر العجلة';
       var pos = wheelNums[k];
       startEl.setAttribute('data-landed', String(pos));
       sfxStop();
@@ -802,7 +810,7 @@
   /* النسخ هو الخطة البديلة: بيشتغل لما الجهاز ما يدعمش المشاركة الأصلية أو المشاركة تفشل */
   function copyAndConfirm() {
     copyText(SHARE_TEXT).then(function (ok) {
-      toast(ok ? 'تم نسخ الوصف والرابط، الصقه في واتساب أو تليجرام' : 'تعذّر النسخ، جرّب مرة أخرى', 3200);
+      toast(ok ? 'تم نسخ الوصف والرابط، ألصقه في واتساب أو تليجرام' : 'تعذّر النسخ، حاول مرة أخرى', 3200);
     });
   }
 
