@@ -330,6 +330,21 @@
     var TOP = 430;              // بداية منطقة النص
     var BOT = 350;              // ارتفاع التذييل: المصدر + الكيو آر + السطر
     var LH = 1.8;
+
+    // المصدر: اسم الكتاب وصفحته كاملين، في سطر أو سطرين حسب الطول.
+    // نحسبه قبل تخطيط النص عشان نحجز له مكانه ولا يتلاصق مع الكيو آر.
+    var sLines = null, sSize = 26;
+    if (d.src) {
+      var srcFonts = [26, 24, 22, 20], sWrap = null;
+      for (var si = 0; si < srcFonts.length; si++) {
+        sSize = srcFonts[si];
+        ctx.font = '700 ' + sSize + 'px Tajawal, sans-serif';
+        sWrap = wrapText(ctx, d.src, maxW);
+        if (sWrap.length <= 2) { sLines = sWrap; break; }
+      }
+      if (!sLines) sLines = [sWrap[0], sWrap.slice(1).join(' ')];
+      if (sLines.length > 1) BOT = 404;   // سطرين: مساحة أكبر للتذييل
+    }
     var sizes = [56, 52, 48, 44, 40, 36, 33, 30, 27, 25, 23];
     var baseH = 1350;
     var maxTextH = baseH - TOP - BOT;
@@ -393,10 +408,11 @@
     }
 
     // المصدر
-    if (d.src) {
+    if (sLines) {
       ctx.fillStyle = '#C49A52';
-      ctx.font = '700 26px Tajawal, sans-serif';
-      ctx.fillText(d.src.length > 60 ? d.src.slice(0, 58) + '…' : d.src, W / 2, H - 300);
+      ctx.font = '700 ' + sSize + 'px Tajawal, sans-serif';
+      var sBase = sLines.length > 1 ? H - 364 : H - 306;
+      for (var sj = 0; sj < sLines.length; sj++) ctx.fillText(sLines[sj], W / 2, sBase + sj * 30);
     }
 
     // الكيو آر والسطر تحته، بمسافة ثابتة عن الإطار السفلي
@@ -449,8 +465,8 @@
     ensureFonts().then(function () { drawShare(current); return makeBlob(); }).then(function (blob) {
       var file = blob ? new File([blob], 'daqiqatayn-' + current.pos + '.png', { type: 'image/png' }) : null;
       var shareData = file && navigator.canShare && navigator.canShare({ files: [file] })
-        ? { files: [file], text: 'فائدة في دقيقتين — ' + SITE }
-        : { title: 'دقيقتين', text: current.text + '\n' + SITE, url: SITE };
+        ? { files: [file], text: current.src + '\n' + SITE }
+        : { title: 'دقيقتين — ' + current.src.replace(/^من كتاب:\s*/, '').replace(/،\s*ص\s*[0-9٠-٩]+\s*$/, ''), text: current.text + '\n' + current.src + '\n' + SITE, url: SITE };
       if (navigator.share) {
         navigator.share(shareData).catch(function () {});
       } else if (blob) {
