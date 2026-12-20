@@ -5,4 +5,4 @@ pages_build_output_dir = "."
 [[d1_databases]]
 binding = "DB"
 database_name = "daqiqatayn"
-database_id = "PLACEHOLDER"
+database_id = "0701703d-985b-4b90-8cec-7a4c78007887"

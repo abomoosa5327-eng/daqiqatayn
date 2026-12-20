@@ -30,6 +30,9 @@
   var lastPos = 0;
   var openToken = 0;            // كل فتح بطاقة يأخذ رقمًا، وردود الطلبات القديمة تُهمَل
   var REQ_TIMEOUT = 12000;      // لا نترك هيكل التحميل معلّقًا للأبد على شبكة بطيئة
+  var histOpen = false;         // هل أضفنا مدخل تاريخ للبطاقة المفتوحة؟
+  var histGuard = 0;            // يبطل مؤقت الأمان لو الرجوع وصل
+  var openedFromStart = false;  // البطاقة اتفتحت من الافتتاحية (العجلة) ولا من الشبكة؟
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -103,6 +106,8 @@
   function openPos(pos, tile) {
     var token = ++openToken;
     lastPos = pos;
+    openedFromStart = !startEl.hidden;
+    pushCardHistory();
     lastCardEl = tile || null;
     stage.hidden = false;
     actions.hidden = true;
@@ -148,12 +153,14 @@
         renderCardError('وصلت البطاقة ناقصة.');
       } else {
         closeStage(false);
+        if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
         toast(res && res.error === 'busy' ? 'البطاقات كلها مشغولة الآن، جرّب بعد قليل.' : 'تعذّر فتح البطاقة، جرّب مرة أخرى.');
       }
     }, function (err) {
       if (tile) tile.classList.remove('loading');
       if (token !== openToken) return;
       closeStage(false);
+      if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
       toast(err && err.name === 'timeout' ? 'الاتصال بطيء، جرّب مرة أخرى.' : 'لا يوجد اتصال، جرّب مرة أخرى.');
     });
   }
@@ -170,7 +177,38 @@
     if (rb) rb.addEventListener('click', function () { delete cache[lastPos]; openPos(lastPos, lastCardEl); });
   }
 
-  function closeStage(backHome) {
+  /* ---------- زر الرجوع في الهاتف ----------
+     فتح البطاقة يضيف مدخل تاريخ، فالرجوع يقفلها ويفضل المستخدم في مكانه بنفس موضع السكرول.
+     الرجوع التاني (والبطاقة مقفولة) يخرج من الموقع عادي. زر «إغلاق» يعمل history.back()
+     عشان التاريخ يفضل متوازي وما يحتاجش المستخدم دوسة زيادة. */
+  function pushCardHistory() {
+    if (histOpen) return;
+    histOpen = true;
+    try { history.pushState({ dqCard: lastPos }, ''); } catch (e) {}
+  }
+
+  function requestCloseCard() {
+    if (stage.hidden) return;
+    if (!histOpen) { closeStage(openedFromStart); return; }
+    var guard = ++histGuard;
+    try { history.back(); } catch (e) { histOpen = false; closeStage(openedFromStart); return; }
+    // لو الرجوع ما وصلش لأي سبب، نقفل البطاقة على طول بدل ما تفضل مفتوحة
+    setTimeout(function () {
+      if (guard === histGuard && histOpen && !stage.hidden) {
+        histOpen = false;
+        closeStage(openedFromStart);
+      }
+    }, 400);
+  }
+
+  window.addEventListener('popstate', function () {
+    if (!histOpen) return;          // مدخل مش بتاع البطاقة: سيب المتصفح يتصرف عادي
+    histOpen = false;
+    histGuard++;
+    if (!stage.hidden) closeStage(openedFromStart);
+  });
+
+  function closeStage(restoreStart) {
     openToken++;                  // أي رد متأخر بعد الإغلاق لا يرسم على الشاشة
     current = null;
     stage.classList.add('closing');
@@ -180,8 +218,8 @@
       stage.hidden = true;
       stage.classList.remove('closing');
       if (lastCardEl && document.contains(lastCardEl)) { try { lastCardEl.focus({ preventScroll: true }); } catch (e) {} }
-      // بعد إغلاق أي بطاقة نرجع للصفحة الافتتاحية، سواء اتفتحت من العجلة أو من الشبكة
-      if (backHome !== false) showStart();
+      // نرجع للافتتاحية فقط لو البطاقة اتفتحت منها (العجلة)؛ من الشبكة نفضل في الشبكة بنفس الموضع
+      if (restoreStart) showStart();
     }, 240);
   }
 
@@ -423,10 +461,10 @@
     });
   });
 
-  closeBtn.addEventListener('click', function () { closeStage(true); });
-  stageBack.addEventListener('click', function () { closeStage(true); });
+  closeBtn.addEventListener('click', requestCloseCard);
+  stageBack.addEventListener('click', requestCloseCard);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!stage.hidden) closeStage(); }
+    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!stage.hidden) requestCloseCard(); }
   });
 
   /* ---------- الأقسام ---------- */
