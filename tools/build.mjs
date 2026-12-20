@@ -8,7 +8,7 @@ const core = strip('lib/core.js');
 const api = strip('lib/api.js');
 
 const router = `
-const dealer = makeDealer(CARDS, SECTIONS, COUNTS);
+const dealer = makeDealer(CARDS, BOOKS, COUNTS);
 const META = dealer.metaPayload();
 const api = makeApi(dealer, META);
 

@@ -20,7 +20,7 @@
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
-  var section = null;           // index or null = all
+  var selected = [];            // الكتب المختارة (كلها افتراضيًا)
   var total = 0;
   var rendered = 0;
   var cache = {};               // pos -> card data
@@ -98,7 +98,8 @@
 
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
-    var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + (section === null ? '' : '&sec=' + section);
+    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
+    var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
 
@@ -232,6 +233,7 @@
   function renderCard(d) {
     card.className = 'card';
     var srcLine = d.src ? '<div class="src"><span>' + esc(d.src) + '</span></div>' : '';
+    var sectLine = d.section ? '<div class="sect">' + esc(d.section) + '</div>' : '';
     var numHTML = d.pos
       ? '<span class="card-no" style="color:' + COLORS[(d.pos * 3 + Math.floor(d.pos / 7)) % COLORS.length] + '">' + ar(d.pos) + '</span>'
       : '';
@@ -243,6 +245,7 @@
       '</div>' +
       '<div class="rule"></div>' +
       '<p class="faida">' + faidaHTML(d.text) + '</p>' +
+      sectLine +
       srcLine +
       '<div class="qrbox">' +
         '<img src="assets/img/qr.png" alt="رمز الاستجابة السريعة لموقع دقيقتين">' +
@@ -465,11 +468,12 @@
     if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!stage.hidden) requestCloseCard(); }
   });
 
-  /* ---------- الأقسام ---------- */
+  /* ---------- تخصيص: اختيار الكتب ---------- */
   function openSheet() {
     sheet.hidden = false;
     secBtn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('lock');
+    renderBooks();
   }
   function closeSheet() {
     sheet.hidden = true;
@@ -479,31 +483,69 @@
   secBtn.addEventListener('click', openSheet);
   sheetBack.addEventListener('click', closeSheet);
 
-  function renderSections() {
-    var html = '<button type="button" class="sec-item' + (section === null ? ' on' : '') + '" data-sec="all">' +
-      'كل الفوائد <span class="n">' + ar(meta.total) + '</span></button>';
-    meta.sections.forEach(function (s, i) {
-      html += '<button type="button" class="sec-item' + (section === i ? ' on' : '') + '" data-sec="' + i + '">' +
-        esc(s.name) + ' <span class="n">' + ar(s.count) + '</span></button>';
+  function selectedTotal() {
+    var n = 0;
+    for (var i = 0; i < selected.length; i++) n += meta.books[selected[i]].count;
+    return n;
+  }
+
+  function selectionLabel() {
+    if (!meta) return 'تخصيص';
+    if (selected.length >= meta.books.length) return 'كل الكتب';
+    if (selected.length === 1) return meta.books[selected[0]].title;
+    return 'تخصيص · ' + ar(selected.length) + ' كتب';
+  }
+
+  function renderBooks() {
+    if (!meta) return;
+    var html = '';
+    meta.books.forEach(function (b, i) {
+      var on = selected.indexOf(i) >= 0;
+      html += '<button type="button" class="bk' + (on ? ' on' : '') + '" data-book="' + i + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '">' +
+        '<span class="bk-box" aria-hidden="true"></span>' +
+        '<span class="bk-text">' +
+          '<span class="bk-title">' + esc(b.title) + '</span>' +
+          '<span class="bk-meta">' + ar(b.count) + ' فائدة' + (b.meta ? ' · ' + esc(b.meta) : '') + '</span>' +
+        '</span>' +
+      '</button>';
     });
     sheetList.innerHTML = html;
+    var apply = $('sheetApply');
+    if (apply) apply.textContent = 'التالي (' + ar(selectedTotal()) + ' فائدة)';
   }
 
   sheetList.addEventListener('click', function (e) {
-    var b = e.target.closest('.sec-item');
-    if (!b) return;
-    var v = b.getAttribute('data-sec');
-    section = v === 'all' ? null : +v;
-    secLabel.textContent = section === null ? 'كل الفوائد' : meta.sections[section].name;
-    secLabel.title = secLabel.textContent;
-    total = section === null ? meta.total : meta.sections[section].count;
+    var b = e.target.closest('.bk');
+    if (!b || !meta) return;
+    var i = +b.getAttribute('data-book');
+    var at = selected.indexOf(i);
+    if (at >= 0) {
+      if (selected.length === 1) { toast('لازم تختار كتابًا واحدًا على الأقل'); return; }
+      selected.splice(at, 1);
+    } else {
+      selected.push(i);
+      selected.sort(function (a, c) { return a - c; });
+    }
+    renderBooks();
+  });
+
+  function applySelection() {
+    total = selectedTotal();
     countEl.textContent = ar(total) + ' فائدة';
-    renderSections();
+    secLabel.textContent = selectionLabel();
+    secLabel.title = secLabel.textContent;
     closeSheet();
+    cache = {};
     buildDeck();
     if (!startEl.hidden) pickWheelNumbers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+    toast('النتيجة من ' + (selected.length >= meta.books.length ? 'كل الكتب' : ar(selected.length) + ' كتب') + ' · ' + ar(total) + ' فائدة', 2600);
+  }
+  var sheetApplyBtn = $('sheetApply');
+  if (sheetApplyBtn) sheetApplyBtn.addEventListener('click', applySelection);
+
+  var optCustom = $('optCustom');
+  if (optCustom) optCustom.addEventListener('click', function () { sfxTap(); openSheet(); });
 
   /* ---------- تحرير الحجوزات عند الخروج ---------- */
   window.addEventListener('pagehide', function () {
@@ -570,7 +612,7 @@
   var wheelRot = 0;
   var spinning = false;
 
-  function poolSize() { return section === null ? total : meta.sections[section].count; }
+  function poolSize() { return total; }
 
   function pickWheelNumbers() {
     if (!meta) return;
@@ -827,11 +869,14 @@
     if (booting) return;
     booting = true;
     fetchMeta().then(function (m) {
-      if (!m || !m.total || !m.sections) throw new Error('meta shape');
+      if (!m || !m.total || !m.books || !m.books.length) throw new Error('meta shape');
       meta = m;
+      selected = m.books.map(function (_, i) { return i; });   // افتراضيًا كل الكتب
       total = m.total;
       countEl.textContent = ar(total) + ' فائدة';
-      renderSections();
+      secLabel.textContent = selectionLabel();
+      secLabel.title = secLabel.textContent;
+      renderBooks();
       buildDeck();
       whenReady().then(function () { booting = false; showStart(); });
     }).catch(function () {

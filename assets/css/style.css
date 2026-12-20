@@ -178,6 +178,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .faida .q{font-family:var(--f-q);font-weight:700;font-size:1.18em;color:var(--green-deep)}
 .faida .num{font-family:var(--f-q);font-weight:700;color:var(--green-deep)}
 
+.sect{
+  flex:0 0 auto;display:block;text-align:center;margin:12px auto 0;max-width:94%;
+  font-size:12.5px;font-weight:700;color:var(--ink-soft);line-height:1.5;
+}
+.sect:before{content:"الباب · ";color:var(--brand-gold);font-weight:800}
 .src{
   flex:0 0 auto;display:block;text-align:center;margin:14px auto 0;max-width:92%;
   font-size:13px;font-weight:700;color:var(--brand-gold);
@@ -206,7 +211,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 
 /* ---------- ورقة الأقسام ---------- */
-.sheet{position:fixed;inset:0;z-index:70;display:grid;align-items:end}
+.sheet{position:fixed;inset:0;z-index:86;display:grid;align-items:end}  /* فوق الافتتاحية (80) عشان التخصيص يبان */
 .sheet[hidden]{display:none}
 .sheet-back{position:absolute;inset:0;background:rgba(11,30,54,.5)}
 .sheet-panel{
@@ -215,6 +220,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   box-shadow:0 -14px 30px rgba(11,30,54,.2)
 }
 .sheet-title{margin:0;font-family:var(--f-display);font-weight:400;font-size:22px;color:var(--navy);text-align:center}
+.sheet-hint{margin:0;text-align:center;font-size:13px;color:var(--ink-soft);font-weight:700;line-height:1.6}
+.sheet-apply{width:100%;flex:0 0 auto;min-height:52px;margin-top:2px}
+
+/* صف الكتاب في التخصيص */
+.bk{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:right;padding:12px 13px;border-radius:14px;
+  background:#FBF5E6;border:1px solid var(--paper-edge);transition:background .15s ease,border-color .15s ease;
+}
+.bk.on{background:#EAF5EE;border-color:#CFE7D9}
+.bk-box{
+  flex:0 0 24px;width:24px;height:24px;border-radius:8px;border:2px solid #CBB98F;background:#FFFCF4;
+  display:grid;place-items:center;position:relative;
+}
+.bk.on .bk-box{background:var(--green);border-color:var(--green)}
+.bk.on .bk-box:after{content:"";width:11px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-2px)}
+.bk-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bk-title{font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.45}
+.bk-meta{font-size:12px;color:var(--ink-soft);font-weight:700}
+.bk.on .bk-title{color:var(--green-deep)}
+
+/* الخيار الثالث: تخصيص */
+.choice-custom .choice-art{background:#EEF4FA;border-color:#D3E2F0}
+.custom-ico{width:36px;height:36px;color:var(--navy)}
+.landing .choice-custom .choice-art{flex:0 0 clamp(42px,7.4svh,56px);width:clamp(42px,7.4svh,56px);height:clamp(42px,7.4svh,56px)}
 .sheet-list{overflow:auto;display:flex;flex-direction:column;gap:7px;padding:2px}
 .sec-item{
   display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;
@@ -226,7 +255,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .toast{
   position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:max-content;max-width:88vw;
   background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;
-  z-index:90;box-shadow:0 8px 20px rgba(11,30,54,.3)
+  z-index:95;box-shadow:0 8px 20px rgba(11,30,54,.3)
 }
 .toast[hidden]{display:none}
 
@@ -392,7 +421,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .deck{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:11px}
 }
 /* شاشات قصيرة: نقلّل زخرفة البطاقة ليأخذ النص مساحته، ويظل الكيو آر والمصدر ظاهرين */
-@media (max-height:640px){
+@media (max-height:700px){
   .card{padding:12px 12px 10px;max-height:calc(100dvh - 116px)}
   .card-top{padding-bottom:6px}
   .card-top img{width:34px;height:34px}
@@ -404,6 +433,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .qrbox small{display:none}
   .btn{min-height:46px;font-size:15px}
   .btn-close{min-height:36px}
+}
+
+/* شاشات قصيرة: ثلاثة خيارات لازم تدخل كلها في الشاشة */
+@media (max-height:700px){
+  .start-panel.landing{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .landing .frame{padding-bottom:10px}
+  .landing .choices{gap:5px;margin-bottom:0}
+  .landing .choice{padding:3px 10px;gap:8px;border-width:1.5px}
+  .landing .choice-art{flex:0 0 34px;width:34px;height:34px;border-radius:11px}
+  .landing .choice-title{font-size:15px;margin:0}
+  .landing .choice-desc{font-size:10.5px;line-height:1.35}
+  .landing #wheelThumb{width:28px;height:28px}
+  .landing .mini-grid{width:22px;height:22px;gap:2px}
+  .custom-ico{width:22px;height:22px}
+  .landing .hadith{padding:8px 12px}
+  .landing .intro{line-height:1.8}
 }
 
 /* موبايل أفقي (شاشة قصيرة جدًا): النص أولى من رمز الاستجابة السريعة */

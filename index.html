@@ -54,7 +54,7 @@
 
   <div class="bar">
     <button id="secBtn" class="chip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
-      <span id="secLabel">كل الفوائد</span>
+      <span id="secLabel">تخصيص</span>
       <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <span class="count" id="count">—</span>
@@ -107,6 +107,16 @@
         </span>
       </button>
 
+      <button id="optCustom" class="choice choice-custom" type="button">
+        <span class="choice-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="custom-ico"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </span>
+        <span class="choice-text">
+          <span class="choice-title">تخصيص</span>
+          <span class="choice-desc">اختر الكتب اللي تطلع منها الفوائد</span>
+        </span>
+      </button>
+
       <button id="optGrid" class="choice" type="button">
         <span class="choice-art" aria-hidden="true">
           <span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -144,11 +154,13 @@
   </div>
 </div>
 
-<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="الأقسام" hidden>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="تخصيص الفوائد" hidden>
   <div class="sheet-back" id="sheetBack"></div>
   <div class="sheet-panel">
-    <h2 class="sheet-title">الأقسام</h2>
+    <h2 class="sheet-title">تخصيص الفوائد</h2>
+    <p class="sheet-hint">اختر كتابًا أو أكثر، والنتيجة تطلع من اللي اخترته بس. الافتراضي كل الكتب.</p>
     <div class="sheet-list" id="sheetList"></div>
+    <button id="sheetApply" class="btn btn-go sheet-apply" type="button">التالي</button>
   </div>
 </div>
 
