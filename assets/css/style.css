@@ -48,11 +48,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ---------- الترويسة ---------- */
 .head{display:flex;align-items:center;gap:12px;padding:6px 4px 10px}
 .brand-logo{width:74px;height:74px;filter:drop-shadow(0 6px 10px rgba(196,154,82,.28))}
-.brand-text h1{
-  margin:0;font-family:var(--f-display);font-weight:400;
+.brand-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.brand-name{
+  display:block;font-family:var(--f-display);font-weight:400;
   font-size:clamp(28px,8vw,38px);line-height:1.1;color:var(--navy);letter-spacing:0;
 }
-.brand-text p{margin:2px 0 0;font-size:14px;color:var(--brand-gold);font-weight:700}
+.brand-sub{display:block;margin-top:2px;font-size:14px;color:var(--brand-gold);font-weight:700}
+/* اللوجو والاسم يرجّعوا للشاشة الرئيسية: زرار حقيقي، بنفس شكل الترويسة */
+.brand-btn{
+  display:flex;align-items:center;gap:12px;text-align:right;padding:0;border-radius:18px;
+  -webkit-tap-highlight-color:transparent;transition:transform .12s ease;
+}
+.brand-btn:active{transform:scale(.985)}
 
 /* ---------- الشريط ---------- */
 .bar{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
@@ -242,8 +249,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* الخيار الثالث: تخصيص */
 .choice-custom .choice-art{background:#EEF4FA;border-color:#D3E2F0}
+
+/* الاستوديو: كل البطاقات كصور */
+.choice-studio .choice-art{background:#F6EEFB;border-color:#E3D3EF}
+.studio-ico{width:36px;height:36px;color:#6B3F8C}
+.landing .choice-studio .choice-art{flex:0 0 clamp(42px,7.4svh,56px);width:clamp(42px,7.4svh,56px);height:clamp(42px,7.4svh,56px)}
 .custom-ico{width:36px;height:36px;color:var(--navy)}
 .landing .choice-custom .choice-art{flex:0 0 clamp(42px,7.4svh,56px);width:clamp(42px,7.4svh,56px);height:clamp(42px,7.4svh,56px)}
+.sheet-tools{display:flex;gap:8px;flex:0 0 auto}
+.tool-btn{
+  flex:1;min-height:42px;border-radius:12px;font-weight:800;font-size:13.5px;color:var(--navy);
+  background:#FBF5E6;border:1.5px solid var(--paper-edge);box-shadow:0 3px 0 var(--paper-edge);
+  transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+}
+.tool-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--paper-edge)}
+.tool-btn:disabled{opacity:.45;box-shadow:none;cursor:default;transform:none}
+.sheet-apply:disabled{opacity:.55;box-shadow:none;cursor:default;transform:none}
 .sheet-list{overflow:auto;display:flex;flex-direction:column;gap:7px;padding:2px}
 .sec-item{
   display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;
@@ -254,6 +275,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .toast{
   position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:max-content;max-width:88vw;
+  pointer-events:none;
   background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;
   z-index:95;box-shadow:0 8px 20px rgba(11,30,54,.3)
 }
@@ -466,6 +488,91 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .top-actions{width:100%;max-width:720px;margin-inline:auto}
   .wheel-screen{max-width:520px;margin-inline:auto}
 }
+
+
+/* ---------- الاستوديو: كل البطاقات كصور جاهزة ---------- */
+.studio{
+  position:fixed;inset:0;z-index:82;display:flex;flex-direction:column;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #FFF9EA 0%, rgba(255,249,234,0) 60%),
+    radial-gradient(90% 50% at 50% 110%, #F6E9C8 0%, rgba(246,233,200,0) 60%),
+    var(--paper);
+}
+.studio[hidden]{display:none}
+.studio-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  background:rgba(251,243,223,.94);border-bottom:1px solid rgba(201,164,92,.32);
+  backdrop-filter:blur(8px);
+}
+.studio-back{
+  min-height:38px;padding:0 16px;border-radius:999px;background:var(--card);
+  border:1.5px solid var(--paper-edge);box-shadow:0 2px 0 var(--paper-edge);
+  color:var(--navy);font-weight:800;font-size:13.5px;
+}
+.studio-back:active{transform:translateY(2px);box-shadow:none}
+.studio-title{font-family:var(--f-display);font-weight:400;font-size:19px;color:var(--navy);line-height:1}
+.studio-count{
+  margin-inline-start:auto;font-weight:800;font-size:13px;color:var(--green);
+  background:#EAF5EE;border:1px solid #CFE7D9;border-radius:999px;padding:5px 11px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.studio-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:14px 0 calc(26px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.studio-item{
+  position:relative;flex:0 0 auto;width:min(430px,calc(100vw - 28px));margin:0;
+  border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,#FFFCF4 0%,#F6EBD2 100%);
+  border:1.5px solid var(--paper-edge);
+  box-shadow:0 10px 24px rgba(11,30,54,.12);
+  aspect-ratio:1080/1350;
+  transition:transform .12s ease;
+}
+.studio-item img{width:100%;height:100%;display:block;object-fit:contain}
+.studio-item:active{transform:scale(.995)}
+.studio-no{
+  position:absolute;inset-block-start:8px;inset-inline-end:10px;
+  font-size:12px;font-weight:800;color:var(--ink-soft);
+  background:rgba(255,252,244,.86);border:1px solid var(--paper-edge);
+  border-radius:999px;padding:2px 9px;
+}
+.studio-item.done .studio-no{display:none}
+.studio-msg{
+  margin:auto;padding:40px 20px;text-align:center;color:var(--ink-soft);font-weight:800;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+
+/* عارض البطاقة من الاستوديو */
+.sview{position:fixed;inset:0;z-index:88;display:grid;place-items:center;padding:12px}
+.sview[hidden]{display:none}
+.sview-back{position:absolute;inset:0;background:rgba(11,30,54,.62);backdrop-filter:blur(6px)}
+.sview-wrap{
+  position:relative;width:min(430px,100%);max-height:100dvh;display:flex;flex-direction:column;
+  gap:10px;align-items:center;
+}
+.sview-stage{
+  position:relative;width:100%;border-radius:22px;overflow:hidden;
+  background:#FFFCF4;box-shadow:0 18px 44px rgba(11,30,54,.4);
+  max-height:calc(100dvh - 150px);display:flex;
+  border:2px solid var(--brand-gold);
+}
+#studioViewImg{width:100%;height:auto;max-height:calc(100dvh - 150px);object-fit:contain;display:block;background:#FFFCF4}
+.sview-badge{
+  position:absolute;inset-block-start:8px;inset-inline-end:10px;
+  font-size:12px;font-weight:800;color:var(--navy);background:rgba(255,252,244,.9);
+  border:1px solid var(--paper-edge);border-radius:999px;padding:2px 9px;
+}
+.sview .actions{width:100%}
+.sview-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.sview-step{
+  min-height:40px;padding:0 16px;border-radius:999px;background:rgba(255,252,244,.92);
+  color:var(--navy);font-weight:800;font-size:13.5px;box-shadow:0 3px 0 rgba(0,0,0,.12);
+}
+.sview-step:disabled{opacity:.45;box-shadow:none;cursor:default}
+.sview .btn-close{min-width:96px}
 
 @media (prefers-reduced-motion:reduce){
   .card,.tile,.btn{transition:none!important}

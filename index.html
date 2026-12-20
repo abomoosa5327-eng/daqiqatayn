@@ -45,11 +45,13 @@
 <div class="page" id="page" hidden>
 
   <header class="head">
-    <img class="brand-logo" src="assets/img/logo.webp" alt="شعار دقيقتين" width="96" height="96">
-    <div class="brand-text">
-      <h1>دقيقتين</h1>
-      <p>فائدة في دقيقتين</p>
-    </div>
+    <button id="homeBtn" class="brand-btn" type="button" aria-label="العودة إلى الشاشة الرئيسية">
+      <img class="brand-logo" src="assets/img/logo.webp" alt="شعار دقيقتين" width="96" height="96">
+      <span class="brand-text">
+        <span class="brand-name">دقيقتين</span>
+        <span class="brand-sub">فائدة في دقيقتين</span>
+      </span>
+    </button>
   </header>
 
   <div class="bar">
@@ -96,13 +98,13 @@
     </div>
 
     <div class="choices" id="choices">
-      <button id="optCustom" class="choice choice-custom" type="button">
+      <button id="optStudio" class="choice choice-studio" type="button">
         <span class="choice-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="custom-ico"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <svg viewBox="0 0 24 24" class="studio-ico"><rect x="7" y="3.5" width="12" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5 6.5v12.2A2.3 2.3 0 0 0 7.3 21H15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 7.5h6M10 11h6M10 14.5h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </span>
         <span class="choice-text">
-          <span class="choice-title">تخصيص</span>
-          <span class="choice-desc">اختر الكتب التي تظهر منها الفوائد</span>
+          <span class="choice-title">الاستوديو</span>
+          <span class="choice-desc">كل البطاقات كصور جاهزة، قلّب فيها وشاركها</span>
         </span>
       </button>
 
@@ -121,6 +123,16 @@
         <span class="choice-text">
           <span class="choice-title">اختر رقمًا بنفسك</span>
           <span class="choice-desc">افتح شبكة الأرقام واختر</span>
+        </span>
+      </button>
+
+      <button id="optCustom" class="choice choice-custom" type="button">
+        <span class="choice-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="custom-ico"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </span>
+        <span class="choice-text">
+          <span class="choice-title">تخصيص</span>
+          <span class="choice-desc">اختر الكتب التي تظهر منها الفوائد</span>
         </span>
       </button>
     </div>
@@ -156,8 +168,40 @@
   <div class="sheet-panel">
     <h2 class="sheet-title">تخصيص الفوائد</h2>
     <p class="sheet-hint">اختر كتابًا أو أكثر، وتظهر النتيجة من الكتب المختارة فقط. الافتراضي: جميع الكتب.</p>
+    <div class="sheet-tools">
+      <button id="selAll" class="tool-btn" type="button">تحديد الكل</button>
+      <button id="selNone" class="tool-btn" type="button">إلغاء تحديد الكل</button>
+    </div>
     <div class="sheet-list" id="sheetList"></div>
     <button id="sheetApply" class="btn btn-go sheet-apply" type="button">التالي</button>
+  </div>
+</div>
+
+<div id="studio" class="studio" hidden aria-label="الاستوديو — كل البطاقات كصور">
+  <div class="studio-bar">
+    <button id="studioBack" class="studio-back" type="button">رجوع</button>
+    <span class="studio-title">الاستوديو</span>
+    <span class="studio-count" id="studioCount">—</span>
+  </div>
+  <div class="studio-scroll" id="studioScroll"></div>
+</div>
+
+<div id="studioView" class="sview" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" hidden>
+  <div class="sview-back" id="studioViewBack"></div>
+  <div class="sview-wrap">
+    <div class="sview-stage">
+      <img id="studioViewImg" alt="بطاقة فائدة" decoding="async">
+      <span class="sview-badge" id="studioViewNo">—</span>
+    </div>
+    <div class="actions">
+      <button id="studioSave" class="btn btn-gold" type="button">حفظ على الجهاز</button>
+      <button id="studioShare" class="btn btn-go" type="button">مشاركة</button>
+    </div>
+    <div class="sview-nav">
+      <button id="studioPrev" class="sview-step" type="button" aria-label="البطاقة السابقة">السابق</button>
+      <button id="studioViewClose" class="btn-close" type="button">إغلاق</button>
+      <button id="studioNext" class="sview-step" type="button" aria-label="البطاقة التالية">التالي</button>
+    </div>
   </div>
 </div>
 

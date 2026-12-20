@@ -17,6 +17,7 @@ export default {
     const p = new URL(request.url).pathname;
     if (p === '/api/meta') return api.handleMeta();
     if (p === '/api/deal') return api.handleDeal(request, env);
+    if (p === '/api/cards') return api.handleCards(request);
     if (p === '/api/release') return api.handleRelease(request, env);
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response('Not found', { status: 404 });

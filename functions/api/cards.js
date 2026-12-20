@@ -1,0 +1,10 @@
+import { CARDS, BOOKS, COUNTS } from '../../data.js';
+import { makeDealer } from '../../lib/core.js';
+import { makeApi } from '../../lib/api.js';
+
+const dealer = makeDealer(CARDS, BOOKS, COUNTS);
+const api = makeApi(dealer, dealer.metaPayload());
+
+export async function onRequestGet(context) {
+  return api.handleCards(context.request);
+}

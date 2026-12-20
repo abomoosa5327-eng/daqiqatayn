@@ -17,6 +17,13 @@
   var choicesEl = $('choices'), wheelScreen = $('wheelScreen'), wheelThumb = $('wheelThumb');
   var optWheel = $('optWheel'), optGrid = $('optGrid'), backBtn = $('backBtn');
   var landingTop = $('landingTop'), frameEl = $('frame'), pageEl = $('page');
+  var homeBtn = $('homeBtn'), selAll = $('selAll'), selNone = $('selNone');
+  var studioEl = $('studio'), studioScroll = $('studioScroll'), studioCount = $('studioCount');
+  var studioBackBtn = $('studioBack');
+  var studioView = $('studioView'), studioViewImg = $('studioViewImg'), studioViewNo = $('studioViewNo');
+  var studioSaveBtn = $('studioSave'), studioShareBtn = $('studioShare');
+  var studioPrev = $('studioPrev'), studioNext = $('studioNext');
+  var studioViewClose = $('studioViewClose'), studioViewBack = $('studioViewBack');
 
   var sid = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   var meta = null;
@@ -33,8 +40,7 @@
   var lastPos = 0;
   var openToken = 0;            // كل فتح بطاقة يأخذ رقمًا، وردود الطلبات القديمة تُهمَل
   var REQ_TIMEOUT = 12000;      // لا نترك هيكل التحميل معلّقًا للأبد على شبكة بطيئة
-  var histOpen = false;         // هل أضفنا مدخل تاريخ للبطاقة المفتوحة؟
-  var histGuard = 0;            // يبطل مؤقت الأمان لو الرجوع وصل
+  var navDepth = 0;             // كام شاشة فرعية فوق الرئيسية اتفتحت في التاريخ
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -119,7 +125,7 @@
   function openPos(pos, tile) {
     var token = ++openToken;
     lastPos = pos;
-    pushCardHistory();
+    if (stage.hidden) navPush();
     lastCardEl = tile || null;
     stage.hidden = false;
     actions.hidden = true;
@@ -169,13 +175,13 @@
           return;
         }
         closeStage(false);
-        if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
+        navHome();
         toast(res && res.error === 'busy' ? 'جميع البطاقات مشغولة الآن، حاول بعد قليل.' : 'تعذّر فتح البطاقة، حاول مرة أخرى.');
       }, function (err) {
         if (tile) tile.classList.remove('loading');
         if (token !== openToken) return;
         closeStage(false);
-        if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
+        navHome();
         toast(err && err.name === 'timeout' ? 'الاتصال بطيء، حاول مرة أخرى.' : 'لا يوجد اتصال، حاول مرة أخرى.');
       });
     }
@@ -195,34 +201,36 @@
   }
 
   /* ---------- زر الرجوع في الهاتف ----------
-     فتح البطاقة يضيف مدخل تاريخ، فالرجوع يقفلها ويفضل المستخدم في مكانه بنفس موضع السكرول.
-     الرجوع التاني (والبطاقة مقفولة) يخرج من الموقع عادي. زر «إغلاق» يعمل history.back()
-     عشان التاريخ يفضل متوازي وما يحتاجش المستخدم دوسة زيادة. */
-  function pushCardHistory() {
-    if (histOpen) return;
-    histOpen = true;
-    try { history.pushState({ dqCard: lastPos }, ''); } catch (e) {}
+     كل شاشة فرعية (الشبكة، العجلة، الاستوديو، البطاقة) بتضيف مدخل في تاريخ المتصفح،
+     والرجوع بيرجّع للشاشة الرئيسية. والرجوع في الشاشة الرئيسية نفسها ما يخرجش من الموقع:
+     بنضيف مدخل جديد مكان اللي اترجع عنه، فالصفحة تفضل زي ما هي. */
+  function navPush() {
+    navDepth++;
+    try { history.pushState({ dq: 1 }, ''); } catch (e) {}
   }
 
-  function requestCloseCard() {
-    if (stage.hidden) return;
-    if (!histOpen) { closeStage(true); return; }
-    var guard = ++histGuard;
-    try { history.back(); } catch (e) { histOpen = false; closeStage(true); return; }
-    // لو الرجوع ما وصلش لأي سبب، نقفل البطاقة على طول بدل ما تفضل مفتوحة
-    setTimeout(function () {
-      if (guard === histGuard && histOpen && !stage.hidden) {
-        histOpen = false;
-        closeStage(true);
-      }
-    }, 400);
+  /* رجوع للرئيسية: بنرجع في التاريخ لو فيه مدخلات، وإلا بنعرض الرئيسية على طول */
+  function navHome() {
+    if (navDepth > 0) {
+      try { history.go(-navDepth); return; } catch (e) { navDepth = 0; }
+    }
+    goHomeView();
+  }
+
+  /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
+  function goHomeView() {
+    if (!sheet.hidden) closeSheet();
+    if (!studioView.hidden) closeStudioView(true);
+    if (!studioEl.hidden) closeStudio(true);
+    if (!stage.hidden) closeStage(true);
+    if (!startEl.hidden && !wheelScreen.hidden) backToChoices();
+    showStart();
   }
 
   window.addEventListener('popstate', function () {
-    if (!histOpen) return;          // مدخل مش بتاع البطاقة: سيب المتصفح يتصرف عادي
-    histOpen = false;
-    histGuard++;
-    if (!stage.hidden) closeStage(true);
+    navDepth = 0;
+    goHomeView();
+    try { history.pushState({ dq: 'home' }, ''); } catch (e) {}
   });
 
   function closeStage(restoreStart) {
@@ -342,50 +350,56 @@
     return lines;
   }
 
-  function drawShare(d) {
-    var W = 1080, ctx = canvas.getContext('2d');
-    var maxW = W - 200;
-    var TOP = 430;              // بداية منطقة النص
-    var BOT = 350;              // ارتفاع التذييل: المصدر + الكيو آر + السطر
+  /* رسم البطاقة كصورة: نفس التصميم النهائي، بأي عرض (1080 للحفظ والمشاركة، 540 لمصغّرات الاستوديو).
+     كل المقاسات تتناسب مع العرض، فالصورة على 1080 تفضل بالحجم اللي كانت عليه بالظبط. */
+  var CARD_W = 1080, CARD_H = 1350;
+
+  function paintCard(cv, d, W) {
+    var s = W / CARD_W;
+    var ctx = cv.getContext('2d');
+    var maxW = W - 200 * s;
+    var TOP = 430 * s;              // بداية منطقة النص
+    var BOT = 350 * s;              // ارتفاع التذييل: المصدر + الكيو آر + السطر
     var LH = 1.8;
 
     // المصدر: اسم الكتاب وصفحته كاملين، في سطر أو سطرين حسب الطول.
     // نحسبه قبل تخطيط النص عشان نحجز له مكانه ولا يتلاصق مع الكيو آر.
-    var sLines = null, sSize = 26;
+    var sLines = null, sSize = 26 * s;
     if (d.src) {
       var srcFonts = [26, 24, 22, 20], sWrap = null;
       for (var si = 0; si < srcFonts.length; si++) {
-        sSize = srcFonts[si];
+        sSize = srcFonts[si] * s;
         ctx.font = '700 ' + sSize + 'px Tajawal, sans-serif';
         sWrap = wrapText(ctx, d.src, maxW);
         if (sWrap.length <= 2) { sLines = sWrap; break; }
       }
       if (!sLines) sLines = [sWrap[0], sWrap.slice(1).join(' ')];
-      if (sLines.length > 1) BOT = 404;   // سطرين: مساحة أكبر للتذييل
+      if (sLines.length > 1) BOT = 404 * s;   // سطرين: مساحة أكبر للتذييل
     }
     var sizes = [56, 52, 48, 44, 40, 36, 33, 30, 27, 25, 23];
-    var baseH = 1350;
+    var baseH = CARD_H * s;
     var maxTextH = baseH - TOP - BOT;
 
-    ctx.font = '800 40px Almarai, Tajawal, sans-serif';
+    ctx.font = '800 ' + (40 * s) + 'px Almarai, Tajawal, sans-serif';
     var chosen = null;
     for (var i = 0; i < sizes.length; i++) {
-      ctx.font = '800 ' + sizes[i] + 'px Almarai, Tajawal, sans-serif';
+      ctx.font = '800 ' + (sizes[i] * s) + 'px Almarai, Tajawal, sans-serif';
       var lines = wrapText(ctx, d.text, maxW);
-      if (lines.length * sizes[i] * LH <= maxTextH) { chosen = { size: sizes[i], lines: lines }; break; }
+      if (lines.length * sizes[i] * s * LH <= maxTextH) { chosen = { size: sizes[i] * s, lines: lines }; break; }
     }
     var H = baseH;
     if (!chosen) {
-      var fs = 26;
+      var fs = 26 * s;
       ctx.font = '800 ' + fs + 'px Almarai, Tajawal, sans-serif';
       var ls = wrapText(ctx, d.text, maxW);
       var need = ls.length * fs * LH;
-      H = Math.ceil(TOP + need + BOT + 60);
+      H = Math.ceil(TOP + need + BOT + 60 * s);
       chosen = { size: fs, lines: ls };
     }
+    H = Math.round(H);
 
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    ctx = canvas.getContext('2d');
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
@@ -395,24 +409,24 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     // إطار ذهبي مزدوج
-    ctx.strokeStyle = '#C49A52'; ctx.lineWidth = 6;
-    roundRect(ctx, 34, 34, W - 68, H - 68, 42); ctx.stroke();
-    ctx.strokeStyle = 'rgba(196,154,82,.45)'; ctx.lineWidth = 2;
-    roundRect(ctx, 56, 56, W - 112, H - 112, 32); ctx.stroke();
+    ctx.strokeStyle = '#C49A52'; ctx.lineWidth = 6 * s;
+    roundRect(ctx, 34 * s, 34 * s, W - 68 * s, H - 68 * s, 42 * s); ctx.stroke();
+    ctx.strokeStyle = 'rgba(196,154,82,.45)'; ctx.lineWidth = 2 * s;
+    roundRect(ctx, 56 * s, 56 * s, W - 112 * s, H - 112 * s, 32 * s); ctx.stroke();
 
     // اللوجو
     if (logoImg.complete && logoImg.naturalWidth) {
       ctx.save();
-      ctx.beginPath(); ctx.arc(W / 2, 210, 104, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(logoImg, W / 2 - 104, 106, 208, 208);
+      ctx.beginPath(); ctx.arc(W / 2, 210 * s, 104 * s, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(logoImg, W / 2 - 104 * s, 106 * s, 208 * s, 208 * s);
       ctx.restore();
     }
     ctx.fillStyle = '#0B3A6C';
-    ctx.font = '400 54px Lalezar, Tajawal, sans-serif';
-    ctx.fillText('دقيقتين', W / 2, 372);
+    ctx.font = '400 ' + (54 * s) + 'px Lalezar, Tajawal, sans-serif';
+    ctx.fillText('دقيقتين', W / 2, 372 * s);
     ctx.fillStyle = '#C49A52';
-    ctx.font = '700 24px Tajawal, sans-serif';
-    ctx.fillText('فائدة في دقيقتين', W / 2, 408);
+    ctx.font = '700 ' + (24 * s) + 'px Tajawal, sans-serif';
+    ctx.fillText('فائدة في دقيقتين', W / 2, 408 * s);
 
     // نص الفائدة — Almarai ExtraBold، وحجم تلقائي بلا قص
     var lh = chosen.size * LH;
@@ -429,21 +443,25 @@
     if (sLines) {
       ctx.fillStyle = '#C49A52';
       ctx.font = '700 ' + sSize + 'px Tajawal, sans-serif';
-      var sBase = sLines.length > 1 ? H - 364 : H - 306;
-      for (var sj = 0; sj < sLines.length; sj++) ctx.fillText(sLines[sj], W / 2, sBase + sj * 30);
+      var sBase = sLines.length > 1 ? H - 364 * s : H - 306 * s;
+      for (var sj = 0; sj < sLines.length; sj++) ctx.fillText(sLines[sj], W / 2, sBase + sj * 30 * s);
     }
 
     // الكيو آر والسطر تحته، بمسافة ثابتة عن الإطار السفلي
     if (qrImg.complete && qrImg.naturalWidth) {
-      var qs = 150;
+      var qs = 150 * s;
       ctx.fillStyle = '#FFFCF4';
-      roundRect(ctx, W / 2 - qs / 2 - 10, H - 288, qs + 20, qs + 20, 16); ctx.fill();
-      ctx.drawImage(qrImg, W / 2 - qs / 2, H - 278, qs, qs);
+      roundRect(ctx, W / 2 - qs / 2 - 10 * s, H - 288 * s, qs + 20 * s, qs + 20 * s, 16 * s); ctx.fill();
+      ctx.drawImage(qrImg, W / 2 - qs / 2, H - 278 * s, qs, qs);
     }
     ctx.fillStyle = '#6A6478';
-    ctx.font = '700 22px Tajawal, sans-serif';
-    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, H - 74);
+    ctx.font = '700 ' + (22 * s) + 'px Tajawal, sans-serif';
+    ctx.fillText('امسح الرمز لبطاقات أكثر', W / 2, H - 74 * s);
+
+    return H;
   }
+
+  function drawShare(d) { return paintCard(canvas, d, CARD_W); }
 
   function makeBlob() {
     return new Promise(function (resolve) {
@@ -478,28 +496,48 @@
     });
   });
 
+  /* مشاركة صورة البطاقة: قائمة المشاركة الأصلية في الجهاز، وإلا حفظ الصورة نفسها */
+  function shareBlob(blob, d) {
+    var name = 'daqiqatayn-' + ((d && (d.pos || (d.id !== undefined ? d.id + 1 : 1))) || 1) + '.png';
+    var src = (d && d.src) || '';
+    var file = blob ? new File([blob], name, { type: 'image/png' }) : null;
+    var shareData = file && navigator.canShare && navigator.canShare({ files: [file] })
+      ? { files: [file], text: src + '\n' + SITE }
+      : { title: 'دقيقتين — ' + src.replace(/^من كتاب:\s*/, '').replace(/،\s*ص\s*[0-9٠-٩]+\s*$/, ''), text: ((d && d.text) || '') + '\n' + src + '\n' + SITE, url: SITE };
+    if (navigator.share) {
+      navigator.share(shareData).catch(function () {});
+    } else if (blob) {
+      download(blob, name);
+      toast('حُفظت البطاقة، شاركها من معرض الصور');
+    } else {
+      toast('المشاركة غير متاحة على هذا المتصفح');
+    }
+  }
+
   shareBtn.addEventListener('click', function () {
     if (!current) return;
     ensureFonts().then(function () { drawShare(current); return makeBlob(); }).then(function (blob) {
-      var file = blob ? new File([blob], 'daqiqatayn-' + current.pos + '.png', { type: 'image/png' }) : null;
-      var shareData = file && navigator.canShare && navigator.canShare({ files: [file] })
-        ? { files: [file], text: current.src + '\n' + SITE }
-        : { title: 'دقيقتين — ' + current.src.replace(/^من كتاب:\s*/, '').replace(/،\s*ص\s*[0-9٠-٩]+\s*$/, ''), text: current.text + '\n' + current.src + '\n' + SITE, url: SITE };
-      if (navigator.share) {
-        navigator.share(shareData).catch(function () {});
-      } else if (blob) {
-        download(blob, 'daqiqatayn-' + current.pos + '.png');
-        toast('حُفظت البطاقة، شاركها من معرض الصور');
-      } else {
-        toast('المشاركة غير متاحة على هذا المتصفح');
-      }
+      shareBlob(blob, current);
     });
   });
+
+  /* إغلاق البطاقة: يرجع للرئيسية زي زر الرجوع، ولو الرجوع ما اشتغلش لأي سبب نقفلها على طول */
+  function requestCloseCard() {
+    if (stage.hidden) return;
+    navHome();
+    setTimeout(function () {
+      if (!stage.hidden && navDepth === 0) closeStage(true);
+    }, 420);
+  }
 
   closeBtn.addEventListener('click', requestCloseCard);
   stageBack.addEventListener('click', requestCloseCard);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!stage.hidden) requestCloseCard(); }
+    if (e.key !== 'Escape') return;
+    if (!studioView.hidden) { closeStudioView(); return; }
+    if (!studioEl.hidden) { navHome(); return; }
+    if (!sheet.hidden) { closeSheet(); return; }
+    if (!stage.hidden) requestCloseCard();
   });
 
   /* ---------- تخصيص: اختيار الكتب ---------- */
@@ -553,8 +591,24 @@
     });
     sheetList.innerHTML = html;
     var apply = $('sheetApply');
-    if (apply) apply.textContent = 'التالي (' + ar(selectedTotal()) + ' فائدة)';
+    var n = selected.length ? selectedTotal() : 0;
+    if (apply) {
+      apply.disabled = !selected.length;
+      apply.textContent = selected.length ? 'التالي (' + ar(n) + ' فائدة)' : 'اختر كتابًا واحدًا على الأقل';
+    }
+    if (selAll) selAll.disabled = selected.length >= meta.books.length;
+    if (selNone) selNone.disabled = !selected.length;
   }
+
+  /* «تحديد الكل» و«إلغاء تحديد الكل»: على كل عناصر التخصيص الظاهرة */
+  function selectAllBooks(on) {
+    if (!meta) return;
+    sfxTap();
+    selected = on ? meta.books.map(function (_, i) { return i; }) : [];
+    renderBooks();
+  }
+  if (selAll) selAll.addEventListener('click', function () { selectAllBooks(true); });
+  if (selNone) selNone.addEventListener('click', function () { selectAllBooks(false); });
 
   sheetList.addEventListener('click', function (e) {
     var b = e.target.closest('.bk');
@@ -572,6 +626,7 @@
   });
 
   function applySelection() {
+    if (!selected.length) { toast('اختر كتابًا واحدًا على الأقل'); return; }
     total = selectedTotal();
     countEl.textContent = ar(total) + ' فائدة';
     secLabel.textContent = selectionLabel();
@@ -745,9 +800,9 @@
     try {
       L.style.setProperty('--ls', '1');
       var s = 1, guard = 0;
-      while (guard++ < 10 && over()) {
+      while (guard++ < 12 && over()) {
         s -= 0.05;
-        if (s < 0.8) break;
+        if (s < 0.7) break;
         L.style.setProperty('--ls', String(s));
       }
     } catch (e) { /* القياس فشل: نعرض الافتتاحية بمقاسها الأصلي بدل شاشة فاضية */ }
@@ -792,12 +847,16 @@
     }, 4400);
   }
 
-  optWheel.addEventListener('click', function () { sfxTap(); openWheel(); });
+  optWheel.addEventListener('click', function () { sfxTap(); navPush(); openWheel(); });
   optGrid.addEventListener('click', function () {
     sfxTap();
+    navPush();
     if (pageEl) pageEl.hidden = false;
     hideStart();
   });
+  var optStudio = $('optStudio');
+  if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
+  if (homeBtn) homeBtn.addEventListener('click', function () { sfxTap(); navHome(); });
   function backToChoices() {
     sfxTap();
     wheelScreen.hidden = true;
@@ -805,12 +864,12 @@
     if (landingTop) landingTop.hidden = false;
     choicesEl.hidden = false;
   }
-  backBtn.addEventListener('click', backToChoices);
+  backBtn.addEventListener('click', function () { sfxTap(); navHome(); });
   spinBtn.addEventListener('click', spinWheel);
   if (wheelBtn) wheelBtn.addEventListener('click', function () { sfxTap(); showStart(); });
   startBack.addEventListener('click', function () {
-    // الضغط على الجانب ما بينقلش للشبكة: لو العجلة مفتوحة نرجع للاختيار، وإلا نفضل في الرئيسية
-    if (!wheelScreen.hidden) backToChoices();
+    // الضغط على الجانب ما بينقلش للشبكة: لو العجلة مفتوحة نرجع للرئيسية، وإلا نفضل في الرئيسية
+    if (!wheelScreen.hidden) navHome();
   });
 
   /* ---------- مشاركة الموقع: نسخ الوصف والرابط ---------- */
@@ -866,6 +925,262 @@
       });
     });
   }
+
+  /* ---------- الاستوديو: كل البطاقات كصور جاهزة ----------
+     البطاقة هنا هي نفس صورة المشاركة/الحفظ (نفس دالة الرسم)، فما فيش فرق بين
+     اللي تشوفه في الاستوديو واللي تحفظه. المصغّرات تُرسم عند الحاجة فقط (نصف المقاس)،
+     والصورة الكاملة (1080×1350) تُرسم للبطاقة المفتوحة عند المشاركة أو الحفظ. */
+  var THUMB_W = 540;
+  var studioData = null;        // [[رقم البطاقة، النص، المصدر], …]
+  var studioKey = '';           // الكتب المختارة وقت التحميل
+  var studioIO = null;
+  var studioThumbTok = 0;
+  var studioViewIndex = 0;
+  var studioViewBlob = null;
+  var studioViewToken = 0;
+
+  function booksParam() {
+    return selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
+  }
+
+  function openStudio() {
+    if (!meta) return;
+    studioEl.hidden = false;
+    document.body.classList.add('lock');
+    if (studioKey === booksParam() && studioData) { updateStudioCount(); return; }
+    loadStudio();
+  }
+
+  function loadStudio() {
+    var key = booksParam();
+    studioKey = key;
+    studioData = null;
+    if (studioIO) { studioIO.disconnect(); studioIO = null; }
+    studioScroll.innerHTML = '<div class="studio-msg">جارٍ تجهيز البطاقات…</div>';
+    studioCount.textContent = '—';
+    fetch('/api/cards?books=' + encodeURIComponent(key), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (studioKey !== key) return;                 // اتغيّر التخصيص في الأثناء
+        if (!res || !res.ok || !res.cards || !res.cards.length) throw new Error('empty');
+        studioData = res.cards;
+        return ensureFonts().then(buildStudio);
+      })
+      .catch(function () {
+        if (studioKey !== key) return;
+        studioScroll.innerHTML = '<div class="studio-msg"><p>تعذّر تجهيز البطاقات.</p>' +
+          '<button type="button" class="btn btn-go" id="studioRetry">أعد المحاولة</button></div>';
+        var rb = document.getElementById('studioRetry');
+        if (rb) rb.addEventListener('click', function () { loadStudio(); });
+      });
+  }
+
+  function studioCard(i) {
+    var c = (studioData && studioData[i]) || [];
+    return { id: c[0], text: c[1] || '', src: c[2] || '' };
+  }
+
+  function buildStudio() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < studioData.length; i++) {
+      var fig = document.createElement('figure');
+      fig.className = 'studio-item';
+      fig.setAttribute('data-i', i);
+      fig.setAttribute('tabindex', '0');
+      fig.setAttribute('role', 'button');
+      fig.setAttribute('aria-label', 'افتح البطاقة رقم ' + ar(i + 1));
+      var im = document.createElement('img');
+      im.alt = 'بطاقة ' + ar(i + 1);
+      im.setAttribute('data-i', i);
+      im.decoding = 'async';
+      var no = document.createElement('span');
+      no.className = 'studio-no';
+      no.textContent = ar(i + 1);
+      fig.appendChild(im);
+      fig.appendChild(no);
+      frag.appendChild(fig);
+    }
+    studioScroll.innerHTML = '';
+    studioScroll.appendChild(frag);
+    studioScroll.scrollTop = 0;
+    observeStudio();
+    updateStudioCount();
+  }
+
+  function observeStudio() {
+    var items = studioScroll.querySelectorAll('.studio-item');
+    if (!('IntersectionObserver' in window)) {
+      for (var i = 0; i < items.length; i++) paintThumb(items[i].querySelector('img'));
+      return;
+    }
+    if (studioIO) studioIO.disconnect();
+    studioIO = new IntersectionObserver(function (entries) {
+      for (var e = 0; e < entries.length; e++) {
+        var fig = entries[e].target;
+        var im = fig.querySelector('img');
+        if (!im) continue;
+        if (entries[e].isIntersecting) {
+          paintThumb(im);
+        } else if (entries[e].intersectionRatio === 0) {
+          releaseThumb(im);          // بعيدة عن الشاشة: نحرّر صورتها من الذاكرة
+        }
+      }
+    }, { root: studioScroll, rootMargin: '800px 0px' });
+    for (var j = 0; j < items.length; j++) studioIO.observe(items[j]);
+  }
+
+  function paintThumb(im) {
+    if (!im || !studioData) return;
+    if (im.dataset.state === 'done' || im.dataset.state === 'work') return;
+    var idx = +im.getAttribute('data-i');
+    var tok = String(++studioThumbTok);
+    im.dataset.state = 'work';
+    im.dataset.tok = tok;
+    var cv = document.createElement('canvas');
+    var H;
+    try { H = paintCard(cv, studioCard(idx), THUMB_W); } catch (e) { im.dataset.state = ''; return; }
+    cv.toBlob(function (blob) {
+      if (im.dataset.tok !== tok || im.dataset.state !== 'work') return;
+      if (!blob) { im.dataset.state = ''; return; }
+      var url = URL.createObjectURL(blob);
+      im.src = url;
+      im.dataset.url = url;
+      im.dataset.state = 'done';
+      var fig = im.parentNode;
+      if (fig) {
+        fig.classList.add('done');
+        if (H) fig.style.aspectRatio = THUMB_W + ' / ' + H;   // البطاقة الطويلة تاخد ارتفاعها
+      }
+    }, 'image/png');
+  }
+
+  function releaseThumb(im) {
+    if (!im) return;
+    if (im.dataset.url) {
+      try { URL.revokeObjectURL(im.dataset.url); } catch (e) {}
+      delete im.dataset.url;
+    }
+    im.dataset.state = '';
+    im.dataset.tok = '';
+    im.removeAttribute('src');
+    var fig = im.parentNode;
+    if (fig) { fig.classList.remove('done'); fig.style.aspectRatio = ''; }
+  }
+
+  /* عدّاد «١٢ / ١٤٠٤»: أول بطاقة ظاهرة في الشاشة */
+  function updateStudioCount() {
+    if (!studioData) return;
+    var items = studioScroll.querySelectorAll('.studio-item');
+    if (!items.length) return;
+    var rootTop = studioScroll.getBoundingClientRect().top;
+    var lo = 0, hi = items.length - 1, best = 0;
+    while (lo <= hi) {                            // بحث ثنائي على أول بطاقة تحت حدّ الشاشة
+      var mid = (lo + hi) >> 1;
+      if (items[mid].getBoundingClientRect().bottom > rootTop + 8) { best = mid; hi = mid - 1; }
+      else { lo = mid + 1; }
+    }
+    studioCount.textContent = ar(best + 1) + ' / ' + ar(studioData.length);
+  }
+
+  var studioScrollRaf = 0;
+  studioScroll.addEventListener('scroll', function () {
+    if (studioScrollRaf) return;
+    studioScrollRaf = requestAnimationFrame(function () {
+      studioScrollRaf = 0;
+      updateStudioCount();
+    });
+  }, { passive: true });
+
+  studioScroll.addEventListener('click', function (e) {
+    var fig = e.target.closest('.studio-item');
+    if (!fig || !studioData) return;
+    sfxTap();
+    openStudioView(+fig.getAttribute('data-i'));
+  });
+  studioScroll.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var fig = e.target.closest('.studio-item');
+    if (!fig || !studioData) return;
+    e.preventDefault();
+    openStudioView(+fig.getAttribute('data-i'));
+  });
+
+  function closeStudio(instant) {
+    if (studioEl.hidden) return;
+    closeStudioView(true);
+    studioEl.hidden = true;
+    if (studioIO) { studioIO.disconnect(); studioIO = null; }
+    if (stage.hidden && sheet.hidden && startEl.hidden) document.body.classList.remove('lock');
+  }
+
+  /* ---------- عارض بطاقة من الاستوديو: مشاركة وحفظ ---------- */
+  function openStudioView(i) {
+    if (!studioData || !studioData.length) return;
+    if (i < 0 || i >= studioData.length) return;
+    if (studioView.hidden) navPush();
+    studioViewIndex = i;
+    studioView.hidden = false;
+    document.body.classList.add('lock');
+    studioPrev.disabled = i === 0;
+    studioNext.disabled = i === studioData.length - 1;
+    renderStudioView();
+  }
+
+  function renderStudioView() {
+    var tok = ++studioViewToken;
+    var d = studioCard(studioViewIndex);
+    studioViewNo.textContent = ar(studioViewIndex + 1) + ' من ' + ar(studioData.length);
+    var cv = document.createElement('canvas');
+    try { paintCard(cv, d, CARD_W); } catch (e) { return; }
+    cv.toBlob(function (blob) {
+      if (tok !== studioViewToken || !blob) return;
+      studioViewBlob = blob;
+      var url = URL.createObjectURL(blob);
+      if (studioViewImg.dataset.url) {
+        try { URL.revokeObjectURL(studioViewImg.dataset.url); } catch (e) {}
+      }
+      studioViewImg.dataset.url = url;
+      studioViewImg.src = url;
+    }, 'image/png');
+  }
+
+  function closeStudioView(instant) {
+    if (studioView.hidden) return;
+    studioView.hidden = true;
+    studioViewToken++;
+    studioViewBlob = null;
+    if (studioViewImg.dataset.url) {
+      try { URL.revokeObjectURL(studioViewImg.dataset.url); } catch (e) {}
+      delete studioViewImg.dataset.url;
+    }
+    studioViewImg.removeAttribute('src');
+    if (studioEl.hidden && stage.hidden && sheet.hidden && startEl.hidden) document.body.classList.remove('lock');
+  }
+
+  function studioStep(delta) {
+    var next = studioViewIndex + delta;
+    if (!studioData || next < 0 || next >= studioData.length) return;
+    studioViewIndex = next;
+    studioPrev.disabled = next === 0;
+    studioNext.disabled = next === studioData.length - 1;
+    renderStudioView();
+  }
+
+  if (studioPrev) studioPrev.addEventListener('click', function () { sfxTap(); studioStep(-1); });
+  if (studioNext) studioNext.addEventListener('click', function () { sfxTap(); studioStep(1); });
+  if (studioViewClose) studioViewClose.addEventListener('click', function () { closeStudioView(); });
+  if (studioViewBack) studioViewBack.addEventListener('click', function () { closeStudioView(); });
+  if (studioBackBtn) studioBackBtn.addEventListener('click', function () { sfxTap(); navHome(); });
+  if (studioSaveBtn) studioSaveBtn.addEventListener('click', function () {
+    if (!studioViewBlob) return;
+    var d = studioCard(studioViewIndex);
+    download(studioViewBlob, 'daqiqatayn-' + (d.id !== undefined ? d.id + 1 : studioViewIndex + 1) + '.png');
+    toast('تم حفظ البطاقة على جهازك');
+  });
+  if (studioShareBtn) studioShareBtn.addEventListener('click', function () {
+    if (!studioViewBlob) return;
+    shareBlob(studioViewBlob, studioCard(studioViewIndex));
+  });
 
   /* ---------- تجهيز الخطوط والصور قبل أول عرض ---------- */
   function whenReady() {
@@ -926,6 +1241,9 @@
       showBootError();
     });
   }
+
+  // مدخل تاريخ إضافي فوق تحميل الصفحة: أول رجوع يفضل في الرئيسية بدل ما يخرج من الموقع
+  try { history.pushState({ dq: 'home' }, ''); } catch (e) {}
 
   boot();
 })();
