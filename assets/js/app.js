@@ -23,7 +23,10 @@
   var selected = [];            // الكتب المختارة (كلها افتراضيًا)
   var total = 0;
   var rendered = 0;
-  var cache = {};               // pos -> card data
+  /* البطاقات اللي اتفرج عليها في الزيارة دي: نفس الرقم ما يرجّعش نفس الفائدة،
+     ومفيش تكرار غير لما تلف كل الفوائد المتاحة. */
+  var seen = Object.create(null);
+  var seenCount = 0;
   var busy = {};
   var current = null;
   var lastCardEl = null;
@@ -55,7 +58,7 @@
   function buildDeck() {
     deck.innerHTML = '';
     rendered = 0;
-    cache = {};
+    resetSeen();
     renderMore(360);
   }
 
@@ -96,6 +99,16 @@
     });
   }
 
+  /* ---------- البطاقات المشاهدة في الزيارة ---------- */
+  function resetSeen() { seen = Object.create(null); seenCount = 0; }
+  function markSeen(d) {
+    if (d && d.id !== undefined && d.id !== null && !seen[d.id]) { seen[d.id] = 1; seenCount++; }
+  }
+  function isRepeat(d) {
+    if (!d || d.id === undefined || d.id === null) return false;
+    return !!seen[d.id];
+  }
+
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
     var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
@@ -125,43 +138,48 @@
         current = d;
         try {
           renderCard(d);
-          if (tile) tile.classList.add('done');
         } catch (err) {
           renderCardError('تعذّر عرض هذه البطاقة.');
         }
       });
     };
 
-    if (cache[pos]) { setTimeout(function () { if (token === openToken) done(cache[pos]); }, 120); return; }
+    /* كل ضغطة = طلب جديد: الرقم مجرد واجهة، والفائدة عشوائية كل مرة.
+       طلب واحد لكل رقم في الوقت نفسه (الضغطة المزدوجة ما تفتحش بطاقتين). */
+    function ask(tries) {
+      var pending = busy[pos];
+      if (!pending) {
+        pending = busy[pos] = withTimeout(fetchCard(pos), REQ_TIMEOUT);
+        pending.catch(function () {}).then(function () { if (busy[pos] === pending) delete busy[pos]; });
+      }
+      if (tile) tile.classList.add('loading');
 
-    /* طلب واحد لكل رقم في الوقت نفسه: الضغطتان السريعتان تشتركان في نفس الطلب */
-    var pending = busy[pos];
-    if (!pending) {
-      pending = busy[pos] = withTimeout(fetchCard(pos), REQ_TIMEOUT);
-      pending.catch(function () {}).then(function () { if (busy[pos] === pending) delete busy[pos]; });
-    }
-    if (tile) tile.classList.add('loading');
-
-    pending.then(function (res) {
-      if (tile) tile.classList.remove('loading');
-      if (token !== openToken) return;                 // فُتحت بطاقة أخرى في الأثناء
-      if (res && res.ok && typeof res.text === 'string' && res.text) {
-        cache[pos] = res;
-        done(res);
-      } else if (res && res.ok) {
-        renderCardError('وصلت بيانات البطاقة ناقصة.');
-      } else {
+      pending.then(function (res) {
+        if (tile) tile.classList.remove('loading');
+        if (token !== openToken) return;               // فُتحت بطاقة أخرى في الأثناء
+        if (res && res.ok && typeof res.text === 'string' && res.text) {
+          if (isRepeat(res) && tries < 3) { ask(tries + 1); return; }
+          if (isRepeat(res)) resetSeen();              // لفّينا كل الفوائد: دورة جديدة
+          markSeen(res);
+          done(res);
+          return;
+        }
+        if (res && res.ok) {
+          renderCardError('وصلت بيانات البطاقة ناقصة.');
+          return;
+        }
         closeStage(false);
         if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
         toast(res && res.error === 'busy' ? 'جميع البطاقات مشغولة الآن، حاول بعد قليل.' : 'تعذّر فتح البطاقة، حاول مرة أخرى.');
-      }
-    }, function (err) {
-      if (tile) tile.classList.remove('loading');
-      if (token !== openToken) return;
-      closeStage(false);
-      if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
-      toast(err && err.name === 'timeout' ? 'الاتصال بطيء، حاول مرة أخرى.' : 'لا يوجد اتصال، حاول مرة أخرى.');
-    });
+      }, function (err) {
+        if (tile) tile.classList.remove('loading');
+        if (token !== openToken) return;
+        closeStage(false);
+        if (histOpen) { histOpen = false; histGuard++; try { history.back(); } catch (e) {} }
+        toast(err && err.name === 'timeout' ? 'الاتصال بطيء، حاول مرة أخرى.' : 'لا يوجد اتصال، حاول مرة أخرى.');
+      });
+    }
+    ask(0);
   }
 
   /* حالة خطأ داخل البطاقة نفسها، بدل شاشة عالقة أو صفحة فاضية */
@@ -173,7 +191,7 @@
       '</div>';
     actions.hidden = true;
     var rb = document.getElementById('cardRetry');
-    if (rb) rb.addEventListener('click', function () { delete cache[lastPos]; openPos(lastPos, lastCardEl); });
+    if (rb) rb.addEventListener('click', function () { openPos(lastPos, lastCardEl); });
   }
 
   /* ---------- زر الرجوع في الهاتف ----------
@@ -559,7 +577,7 @@
     secLabel.textContent = selectionLabel();
     secLabel.title = secLabel.textContent;
     closeSheet();
-    cache = {};
+    resetSeen();
     buildDeck();
     if (!startEl.hidden) pickWheelNumbers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
