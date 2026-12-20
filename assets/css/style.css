@@ -60,12 +60,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;
   border-radius:14px;background:var(--card);border:1.5px solid var(--paper-edge);
   box-shadow:0 4px 0 var(--paper-edge);font-weight:800;color:var(--navy);font-size:15px;
+  min-width:0;max-width:100%;
 }
+/* اسم القسم الطويل يُقصّ بنقاط بدل أن يكسر الشريط */
+#secLabel{display:block;min-width:0;max-width:min(56vw,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--paper-edge)}
 .chip-ico{width:18px;height:18px}
 .chip-wheel{padding:0 12px;font-size:14px;gap:6px}
 .count{
-  margin-inline-start:auto;font-weight:800;font-size:14px;color:var(--green);
+  flex:0 0 auto;margin-inline-start:auto;font-weight:800;font-size:14px;color:var(--green);
   background:#EAF5EE;border:1px solid #CFE7D9;border-radius:999px;padding:5px 12px;white-space:nowrap
 }
 .hint{margin:0 4px 12px;color:var(--ink-soft);font-size:14px}
@@ -106,6 +109,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .sentinel{height:1px}
 
+/* حالات الخطأ: رسالة واضحة وإعادة محاولة، بدل شبكة فاضية أو شاشة عالقة */
+.deck-error{
+  grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:38px 16px;text-align:center;color:var(--ink-soft);font-weight:700;
+}
+.deck-error p{margin:0;font-size:16px}
+.deck-error .btn{flex:0 0 auto;min-width:200px;padding:0 24px}
+.card.card-error{display:grid;place-items:center;min-height:240px}
+.card-err{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;font-weight:800;color:var(--ink)}
+.card-err p{margin:0;font-size:16px}
+.card-err .btn{flex:0 0 auto;padding:0 26px}
+.noscript{
+  margin:18px auto;max-width:520px;padding:16px 18px;border-radius:16px;
+  background:#FFFCF4;border:1.5px solid var(--paper-edge);text-align:center;font-weight:700;color:var(--navy);
+}
+
 .foot{margin-top:26px;text-align:center;color:var(--ink-soft);font-size:13px}
 .foot p{margin:0}
 
@@ -123,7 +142,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   box-shadow:0 18px 40px rgba(11,30,54,.28), inset 0 0 0 5px #FFFDF7, inset 0 0 0 7px rgba(196,154,82,.35);
   padding:16px 16px 14px;
   max-height:calc(100dvh - 132px);
-  overflow:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;min-height:0;
+  overflow:hidden;overscroll-behavior:contain;
   transform:rotateY(-92deg) scale(.94);opacity:0;
   transition:transform .5s cubic-bezier(.2,.8,.25,1), opacity .32s ease;
   transform-style:preserve-3d;
@@ -131,7 +151,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stage.on .card{transform:rotateY(0) scale(1);opacity:1}
 .card.skeleton{min-height:320px;display:grid;place-items:center}
 
-.card-top{display:flex;align-items:center;gap:10px;justify-content:center;padding-bottom:10px}
+.card-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;justify-content:center;padding-bottom:10px}
 .card-no{
   font-family:var(--f-display);font-weight:400;font-size:18px;line-height:1;
   background:#FBF3DF;border:1.5px solid var(--paper-edge);border-radius:999px;
@@ -141,24 +161,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .card-top .nm{font-family:var(--f-display);font-size:22px;color:var(--navy);line-height:1}
 .card-top .sm{display:block;font-family:var(--f-ui);font-size:11px;color:var(--brand-gold);font-weight:700;margin-top:2px}
 
-.rule{height:1px;background:linear-gradient(90deg,transparent,rgba(196,154,82,.75),transparent);margin:2px 0 14px}
+.rule{flex:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(196,154,82,.75),transparent);margin:2px 0 14px}
 
 .faida{
   font-family:var(--f-faida);font-weight:800;
   font-size:20px;line-height:1.9;color:var(--ink);
   text-align:center;margin:0 2px;white-space:pre-wrap;word-break:break-word;
   transition:font-size .12s ease;
+  /* النص هو ما يمرّر لو طال، ويبقى الشعار والمصدر والكيو آر ظاهرين دائمًا */
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:2px;
+}
+.card.scrolls .faida{
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);
+          mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);
 }
 .faida .q{font-family:var(--f-q);font-weight:700;font-size:1.18em;color:var(--green-deep)}
 .faida .num{font-family:var(--f-q);font-weight:700;color:var(--green-deep)}
 
 .src{
-  display:block;text-align:center;margin:14px auto 0;max-width:92%;
+  flex:0 0 auto;display:block;text-align:center;margin:14px auto 0;max-width:92%;
   font-size:13px;font-weight:700;color:var(--brand-gold);
 }
 .src span{display:inline-block;background:#FBF3DF;border:1px solid var(--paper-edge);border-radius:999px;padding:4px 12px}
 
-.qrbox{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.qrbox{flex:0 0 auto;margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .qrbox img{width:104px;height:104px;border-radius:10px;border:1px solid var(--paper-edge);background:#FFFCF4;padding:4px}
 .qrbox small{font-size:11.5px;color:var(--ink-soft)}
 .qrbox strong{font-family:var(--f-display);font-size:15px;color:var(--navy);font-weight:400}
@@ -365,6 +391,37 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (min-width:560px){
   .deck{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:11px}
 }
+/* شاشات قصيرة: نقلّل زخرفة البطاقة ليأخذ النص مساحته، ويظل الكيو آر والمصدر ظاهرين */
+@media (max-height:640px){
+  .card{padding:12px 12px 10px;max-height:calc(100dvh - 116px)}
+  .card-top{padding-bottom:6px}
+  .card-top img{width:34px;height:34px}
+  .card-top .nm{font-size:19px}
+  .rule{margin:0 0 8px}
+  .src{margin-top:8px;font-size:12px}
+  .qrbox{margin-top:8px;gap:3px}
+  .qrbox img{width:64px;height:64px}
+  .qrbox small{display:none}
+  .btn{min-height:46px;font-size:15px}
+  .btn-close{min-height:36px}
+}
+
+/* موبايل أفقي (شاشة قصيرة جدًا): النص أولى من رمز الاستجابة السريعة */
+@media (max-height:480px){
+  .stage{padding:8px}
+  .stage-wrap{gap:6px}
+  .qrbox{display:none}
+  .card{max-height:calc(100dvh - 108px)}
+}
+
+/* سطح المكتب: عمود قراءة مضبوط بدل سطر يمتد على عرض الشاشة كله */
+@media (min-width:760px){
+  .landing-top{width:100%;max-width:720px;margin-inline:auto}
+  .landing .choices{width:100%;max-width:720px;margin-inline:auto}
+  .top-actions{width:100%;max-width:720px;margin-inline:auto}
+  .wheel-screen{max-width:520px;margin-inline:auto}
+}
+
 @media (prefers-reduced-motion:reduce){
   .card,.tile,.btn{transition:none!important}
 }

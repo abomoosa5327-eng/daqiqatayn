@@ -6,19 +6,42 @@
 <title>دقيقتين — فائدة في دقيقتين</title>
 <meta name="description" content="بطاقات فوائد مختارة: اختر رقمًا تُفتح لك بطاقة فيها فائدة، واحفظها على جهازك أو شاركها.">
 <meta name="theme-color" content="#FBF3DF">
+<link rel="canonical" href="https://daqiqatayn.pages.dev/">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+<link rel="manifest" href="assets/site.webmanifest">
+
+<!-- المشاركة على واتساب وتليجرام: بدونها يظهر الرابط بلا صورة ولا وصف -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="دقيقتين">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="دقيقتين — فائدة في دقيقتين">
+<meta property="og:description" content="اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.">
+<meta property="og:url" content="https://daqiqatayn.pages.dev/">
+<meta property="og:image" content="https://daqiqatayn.pages.dev/assets/img/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="دقيقتين — المجالس العامرة، فائدة في دقيقتين">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="دقيقتين — فائدة في دقيقتين">
+<meta name="twitter:description" content="اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.">
+<meta name="twitter:image" content="https://daqiqatayn.pages.dev/assets/img/og.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/arefruqaa-700-arabic.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/lalezar-zrfl0HLVx-HwTP82YaL4IxL0.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/scheherazadenew-4UaerFhTvxVnHDvUkUiHg8jprP4DM79DLlQI-bKn.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iura6YBj_oCad4k1nzSBC45I.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/almarai-arabic-800.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+<noscript>
+  <p class="noscript">هذا الموقع يحتاج تشغيل الجافاسكربت في المتصفح لعرض بطاقات الفوائد. فعّله ثم أعد تحميل الصفحة.</p>
+</noscript>
+
 <div class="page" id="page" hidden>
 
   <header class="head">
@@ -30,7 +53,7 @@
   </header>
 
   <div class="bar">
-    <button id="secBtn" class="chip" type="button">
+    <button id="secBtn" class="chip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
       <span id="secLabel">كل الفوائد</span>
       <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -109,7 +132,7 @@
   </div>
 </div>
 
-<div id="stage" class="stage" hidden>
+<div id="stage" class="stage" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" hidden>
   <div class="stage-back" id="stageBack"></div>
   <div class="stage-wrap">
     <article id="card" class="card" aria-live="polite"></article>
@@ -121,7 +144,7 @@
   </div>
 </div>
 
-<div id="sheet" class="sheet" hidden>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="الأقسام" hidden>
   <div class="sheet-back" id="sheetBack"></div>
   <div class="sheet-panel">
     <h2 class="sheet-title">الأقسام</h2>

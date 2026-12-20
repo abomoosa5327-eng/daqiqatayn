@@ -15,7 +15,8 @@ assets/js/app.js      الشبكة، فتح البطاقة، صورة المشا
 assets/img            الشعار، رمز الاستجابة السريعة
 data.js               محتوى الفوائد (5666 بطاقة، 61 قسمًا)
 lib/core.js           منطق التوزيع والحجز (مشترك)
-functions/api/*.js    نقاط النهاية على Cloudflare Pages Functions
+lib/api.js            نقاط النهاية مرة واحدة: يستخدمها Pages Functions و_worker.js
+functions/api/*.js    ربط رفيع على Cloudflare Pages Functions
 tools/build.mjs       يبني dist/ للرفع المباشر (وضع _worker.js)
 ```
 
@@ -30,4 +31,10 @@ tools/build.mjs       يبني dist/ للرفع المباشر (وضع _worker.j
 1. Cloudflare Pages مربوط بالمستودع، مع ربط D1 باسم `DB`.
 2. أو رفع `dist/` مباشرة (يحتوي `_worker.js` وربط D1 باسم `DB`).
 
-الخطوط: Lalezar وTajawal وScheherazade New (SIL Open Font License).
+الخطوط: Lalezar وTajawal وScheherazade New وAref Ruqaa وAlmarai (SIL Open Font License).
+
+## ملاحظات تشغيل
+
+- الحجز في D1: صف المنتهي يُمسح ثم يُعاد الحجز في نفس الطلب، فلا تبقى بطاقة محجوبة بعد انتهاء مدتها.
+- فشل `/api/meta` يعرض رسالة وإعادة محاولة، وفشل `/api/deal` يعرض رسالة داخل الشاشة.
+- صورة المشاركة على واتساب/تليجرام: `assets/img/og.png` (1200×630) مرتبطة بوسوم Open Graph.

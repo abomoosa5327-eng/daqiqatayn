@@ -27,9 +27,20 @@
   var busy = {};
   var current = null;
   var lastCardEl = null;
+  var lastPos = 0;
+  var openToken = 0;            // كل فتح بطاقة يأخذ رقمًا، وردود الطلبات القديمة تُهمَل
+  var REQ_TIMEOUT = 12000;      // لا نترك هيكل التحميل معلّقًا للأبد على شبكة بطيئة
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* مهلة على أي طلب: الشبكة البطيئة أو المقطوعة لا تترك البطاقة هيكلًا بلا نهاية */
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { var e = new Error('timeout'); e.name = 'timeout'; reject(e); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
 
   function toast(msg, ms) {
     toastEl.textContent = msg;
@@ -90,52 +101,85 @@
   }
 
   function openPos(pos, tile) {
-    lastCardEl = tile;
+    var token = ++openToken;
+    lastPos = pos;
+    lastCardEl = tile || null;
     stage.hidden = false;
     actions.hidden = true;
     card.className = 'card skeleton';
     card.innerHTML = '<div class="skel-inner"><span class="skel-ring"></span></div>';
     document.body.classList.add('lock');
-    requestAnimationFrame(function () { stage.classList.add('on'); });
+    requestAnimationFrame(function () {
+      stage.classList.add('on');
+      try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
+    });
 
     var done = function (d) {
+      if (token !== openToken) return;
       cardFonts(d.text).then(function () {
+        if (token !== openToken) return;
         current = d;
-        renderCard(d);
-        if (tile) tile.classList.add('done');
+        try {
+          renderCard(d);
+          if (tile) tile.classList.add('done');
+        } catch (err) {
+          renderCardError('تعذّر عرض هذه البطاقة.');
+        }
       });
     };
 
-    if (cache[pos]) { setTimeout(function () { done(cache[pos]); }, 120); return; }
-    if (busy[pos]) return;
+    if (cache[pos]) { setTimeout(function () { if (token === openToken) done(cache[pos]); }, 120); return; }
 
-    busy[pos] = true;
+    /* طلب واحد لكل رقم في الوقت نفسه: الضغطتان السريعتان تشتركان في نفس الطلب */
+    var pending = busy[pos];
+    if (!pending) {
+      pending = busy[pos] = withTimeout(fetchCard(pos), REQ_TIMEOUT);
+      pending.catch(function () {}).then(function () { if (busy[pos] === pending) delete busy[pos]; });
+    }
     if (tile) tile.classList.add('loading');
-    fetchCard(pos).then(function (res) {
-      busy[pos] = false;
+
+    pending.then(function (res) {
       if (tile) tile.classList.remove('loading');
-      if (res && res.ok) {
+      if (token !== openToken) return;                 // فُتحت بطاقة أخرى في الأثناء
+      if (res && res.ok && typeof res.text === 'string' && res.text) {
         cache[pos] = res;
         done(res);
+      } else if (res && res.ok) {
+        renderCardError('وصلت البطاقة ناقصة.');
       } else {
         closeStage(false);
         toast(res && res.error === 'busy' ? 'البطاقات كلها مشغولة الآن، جرّب بعد قليل.' : 'تعذّر فتح البطاقة، جرّب مرة أخرى.');
       }
-    }).catch(function () {
-      busy[pos] = false;
+    }, function (err) {
       if (tile) tile.classList.remove('loading');
+      if (token !== openToken) return;
       closeStage(false);
-      toast('لا يوجد اتصال، جرّب مرة أخرى.');
+      toast(err && err.name === 'timeout' ? 'الاتصال بطيء، جرّب مرة أخرى.' : 'لا يوجد اتصال، جرّب مرة أخرى.');
     });
   }
 
+  /* حالة خطأ داخل البطاقة نفسها، بدل شاشة عالقة أو صفحة فاضية */
+  function renderCardError(msg) {
+    card.className = 'card card-error';
+    card.innerHTML = '<div class="card-err">' +
+      '<p>' + esc(msg) + '</p>' +
+      '<button type="button" class="btn btn-go" id="cardRetry">أعد المحاولة</button>' +
+      '</div>';
+    actions.hidden = true;
+    var rb = document.getElementById('cardRetry');
+    if (rb) rb.addEventListener('click', function () { delete cache[lastPos]; openPos(lastPos, lastCardEl); });
+  }
+
   function closeStage(backHome) {
+    openToken++;                  // أي رد متأخر بعد الإغلاق لا يرسم على الشاشة
+    current = null;
     stage.classList.add('closing');
     stage.classList.remove('on');
     document.body.classList.remove('lock');
     setTimeout(function () {
       stage.hidden = true;
       stage.classList.remove('closing');
+      if (lastCardEl && document.contains(lastCardEl)) { try { lastCardEl.focus({ preventScroll: true }); } catch (e) {} }
       // بعد إغلاق أي بطاقة نرجع للصفحة الافتتاحية، سواء اتفتحت من العجلة أو من الشبكة
       if (backHome !== false) showStart();
     }, 240);
@@ -169,7 +213,8 @@
         '<small>امسح الرمز لبطاقات أكثر</small>' +
         '<strong>دقيقتين — فائدة في دقيقتين</strong>' +
       '</div>';
-    card.scrollTop = 0;
+    var faidaEl = card.querySelector('.faida');
+    if (faidaEl) faidaEl.scrollTop = 0;
     actions.hidden = false;
     sfxCard();
     fitFaida();
@@ -189,19 +234,25 @@
     ]);
   }
 
-  /* حجم خط الفائدة تلقائيًا: القصير يكبر والطويل يصغر من غير قص ولا تجاوز */
+  /* حجم خط الفائدة تلقائيًا: القصير يكبر والطويل يصغر، والنص نفسه هو الذي يمرّر لو زاد */
   function fitFaida() {
     var p = card.querySelector('.faida');
     if (!p) return;
     var len = (p.textContent || '').length;
     // سقف الحجم حسب طول النص: القصير مضبوط مش مكبّر
-    var cap = len <= 70 ? 26 : len <= 160 ? 24 : len <= 320 ? 21 : len <= 650 ? 18 : len <= 1200 ? 16 : 14;
-    var MIN = 14, size = cap;
+    var cap = len <= 70 ? 26 : len <= 160 ? 24 : len <= 320 ? 21 : len <= 650 ? 18 : len <= 1200 ? 16 : 15;
+    var MIN = 15, size = cap, guard = 0;
     p.style.fontSize = cap + 'px';
-    while (size > MIN && card.scrollHeight > card.clientHeight + 1) {
+    while (size > MIN && guard++ < 40 && p.scrollHeight > p.clientHeight + 1) {
       size -= 1;
       p.style.fontSize = size + 'px';
     }
+    card.classList.toggle('scrolls', p.scrollHeight > p.clientHeight + 2);
+    p.scrollTop = 0;
+    // نتأكد من علامة التمرير بعد استقرار التخطيط (شريط الأزرار يظهر بعد الرسم)
+    setTimeout(function () {
+      if (document.contains(p)) card.classList.toggle('scrolls', p.scrollHeight > p.clientHeight + 2);
+    }, 90);
   }
 
   window.addEventListener('resize', function () {
@@ -372,8 +423,8 @@
     });
   });
 
-  closeBtn.addEventListener('click', closeStage);
-  stageBack.addEventListener('click', closeStage);
+  closeBtn.addEventListener('click', function () { closeStage(true); });
+  stageBack.addEventListener('click', function () { closeStage(true); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!stage.hidden) closeStage(); }
   });
@@ -381,10 +432,12 @@
   /* ---------- الأقسام ---------- */
   function openSheet() {
     sheet.hidden = false;
+    secBtn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('lock');
   }
   function closeSheet() {
     sheet.hidden = true;
+    secBtn.setAttribute('aria-expanded', 'false');
     if (stage.hidden) document.body.classList.remove('lock');
   }
   secBtn.addEventListener('click', openSheet);
@@ -406,6 +459,7 @@
     var v = b.getAttribute('data-sec');
     section = v === 'all' ? null : +v;
     secLabel.textContent = section === null ? 'كل الفوائد' : meta.sections[section].name;
+    secLabel.title = secLabel.textContent;
     total = section === null ? meta.total : meta.sections[section].count;
     countEl.textContent = ar(total) + ' فائدة';
     renderSections();
@@ -556,8 +610,7 @@
     drawThumb();
     // نقيس ونظبط المقاسات والافتتاحية مخفية، وبعدين نعرضها مرة واحدة كاملة
     startEl.style.visibility = 'hidden';
-    fitLanding();
-    startEl.style.visibility = '';
+    try { fitLanding(); } finally { startEl.style.visibility = ''; }
   }
 
   /* الافتتاحية تفضل في شاشة واحدة: لو المحتوى أطول من المتاح بنصغّر المقاسات شوية بالتدريج */
@@ -569,13 +622,15 @@
       if (L.scrollHeight > L.clientHeight + 1) return true;
       return !!(F && !F.hidden && F.scrollHeight > F.clientHeight + 1);
     };
-    L.style.setProperty('--ls', '1');
-    var s = 1, guard = 0;
-    while (guard++ < 10 && over()) {
-      s -= 0.05;
-      if (s < 0.8) break;
-      L.style.setProperty('--ls', String(s));
-    }
+    try {
+      L.style.setProperty('--ls', '1');
+      var s = 1, guard = 0;
+      while (guard++ < 10 && over()) {
+        s -= 0.05;
+        if (s < 0.8) break;
+        L.style.setProperty('--ls', String(s));
+      }
+    } catch (e) { /* القياس فشل: نعرض الافتتاحية بمقاسها الأصلي بدل شاشة فاضية */ }
   }
 
   function hideStart() {
@@ -709,21 +764,45 @@
   }
 
   /* ---------- الإقلاع ---------- */
-  fetch('/api/meta', { cache: 'no-store' })
-    .then(function (r) { return r.json(); })
-    .then(function (m) {
+  var booting = false;
+
+  function fetchMeta() {
+    return withTimeout(fetch('/api/meta', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('meta ' + r.status);
+      return r.json();
+    }), REQ_TIMEOUT);
+  }
+
+  /* فشل الإقلاع يعرض رسالة وإعادة محاولة، بدل شبكة فاضية بلا أي بطاقة */
+  function showBootError() {
+    if (pageEl) pageEl.hidden = false;
+    if (startEl) startEl.hidden = true;
+    document.body.classList.remove('lock');
+    countEl.textContent = 'تعذّر التحميل';
+    deck.innerHTML = '<div class="deck-error">' +
+      '<p>تعذّر الاتصال بالموقع.</p>' +
+      '<button type="button" class="btn btn-go" id="retryBtn">أعد المحاولة</button>' +
+      '</div>';
+    var rb = document.getElementById('retryBtn');
+    if (rb) rb.addEventListener('click', function () { deck.innerHTML = ''; boot(); });
+  }
+
+  function boot() {
+    if (booting) return;
+    booting = true;
+    fetchMeta().then(function (m) {
+      if (!m || !m.total || !m.sections) throw new Error('meta shape');
       meta = m;
       total = m.total;
       countEl.textContent = ar(total) + ' فائدة';
       renderSections();
       buildDeck();
-      whenReady().then(showStart);
-    })
-    .catch(function () {
-      // لو فشل التحميل نعرض الصفحة نفسها عشان الرسالة تبان، بدل شاشة فاضية
-      if (pageEl) pageEl.hidden = false;
-      countEl.textContent = 'تعذّر التحميل';
-      deck.innerHTML = '';
-      toast('تعذّر الاتصال بالموقع، أعد تحميل الصفحة.');
+      whenReady().then(function () { booting = false; showStart(); });
+    }).catch(function () {
+      booting = false;
+      showBootError();
     });
+  }
+
+  boot();
 })();
