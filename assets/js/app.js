@@ -32,7 +32,6 @@
   var REQ_TIMEOUT = 12000;      // لا نترك هيكل التحميل معلّقًا للأبد على شبكة بطيئة
   var histOpen = false;         // هل أضفنا مدخل تاريخ للبطاقة المفتوحة؟
   var histGuard = 0;            // يبطل مؤقت الأمان لو الرجوع وصل
-  var openedFromStart = false;  // البطاقة اتفتحت من الافتتاحية (العجلة) ولا من الشبكة؟
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -106,7 +105,6 @@
   function openPos(pos, tile) {
     var token = ++openToken;
     lastPos = pos;
-    openedFromStart = !startEl.hidden;
     pushCardHistory();
     lastCardEl = tile || null;
     stage.hidden = false;
@@ -189,14 +187,14 @@
 
   function requestCloseCard() {
     if (stage.hidden) return;
-    if (!histOpen) { closeStage(openedFromStart); return; }
+    if (!histOpen) { closeStage(true); return; }
     var guard = ++histGuard;
-    try { history.back(); } catch (e) { histOpen = false; closeStage(openedFromStart); return; }
+    try { history.back(); } catch (e) { histOpen = false; closeStage(true); return; }
     // لو الرجوع ما وصلش لأي سبب، نقفل البطاقة على طول بدل ما تفضل مفتوحة
     setTimeout(function () {
       if (guard === histGuard && histOpen && !stage.hidden) {
         histOpen = false;
-        closeStage(openedFromStart);
+        closeStage(true);
       }
     }, 400);
   }
@@ -205,7 +203,7 @@
     if (!histOpen) return;          // مدخل مش بتاع البطاقة: سيب المتصفح يتصرف عادي
     histOpen = false;
     histGuard++;
-    if (!stage.hidden) closeStage(openedFromStart);
+    if (!stage.hidden) closeStage(true);
   });
 
   function closeStage(restoreStart) {
@@ -218,7 +216,7 @@
       stage.hidden = true;
       stage.classList.remove('closing');
       if (lastCardEl && document.contains(lastCardEl)) { try { lastCardEl.focus({ preventScroll: true }); } catch (e) {} }
-      // نرجع للافتتاحية فقط لو البطاقة اتفتحت منها (العجلة)؛ من الشبكة نفضل في الشبكة بنفس الموضع
+      // الإغلاق (بالزر أو بزر الرجوع) يرجّع دايمًا للشاشة الرئيسية، سواء اتفتحت البطاقة من العجلة أو من الشبكة
       if (restoreStart) showStart();
     }, 240);
   }
