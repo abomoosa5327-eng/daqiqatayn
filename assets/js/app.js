@@ -117,8 +117,7 @@
 
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
-    var books = secBooks ? secBooks.ids.join(',')
-      : (selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(','));
+    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
     var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
@@ -220,7 +219,6 @@
 
   /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
   function goHomeView() {
-    resetSec();
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
     if (!studioEl.hidden) closeStudio(true);
@@ -591,7 +589,8 @@
     var html = '';
     meta.books.forEach(function (b, i) {
       var on = selected.indexOf(i) >= 0;
-      html += '<button type="button" class="bk' + (on ? ' on' : '') + '" data-book="' + i + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '">' +
+      html += '<button type="button" class="bk' + (on ? ' on' : '') + '" data-book="' + i + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' +
+        ' style="--bk:' + (b.c || '#1E5B3A') + '">' +
         '<span class="bk-box" aria-hidden="true"></span>' +
         '<span class="bk-text">' +
           '<span class="bk-title">' + esc(b.title) + '</span>' +
@@ -720,7 +719,7 @@
   var wheelRot = 0;
   var spinning = false;
 
-  function poolSize() { return secBooks ? secBooks.count : total; }
+  function poolSize() { return total; }
 
   function pickWheelNumbers() {
     if (!meta) return;
@@ -854,31 +853,6 @@
   });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
-  /* ---------- قسم «الثبات والانتكاسة» ---------- */
-  /* الـ١٥٦ بطاقة دخلت العجلة الرئيسية ككتب ٧ و٨ و٩ (وسائل الثبات ٩٢، سفير العلم ٤٠، الانتكاسة ٢٤)،
-     والقسم بيفتح نفس العجلة لكن على هذه الكتب فقط، بلونه الخاص. */
-  var THABIT_BOOKS = [7, 8, 9];
-  var THABIT_COUNT = 156;
-  var secBooks = null;
-  var optThabit = document.getElementById('optThabit');
-  var wheelSec = document.getElementById('wheelSec');
-
-  function resetSec() {
-    if (!secBooks) return;
-    secBooks = null;
-    document.body.classList.remove('thabit-mode');
-    if (wheelSec) wheelSec.hidden = true;
-  }
-
-  if (optThabit) {
-    optThabit.addEventListener('click', function () {
-      secBooks = { ids: THABIT_BOOKS, count: THABIT_COUNT };
-      document.body.classList.add('thabit-mode');
-      if (wheelSec) wheelSec.hidden = false;
-      sfxTap(); navPush(); openWheel();
-    });
-  }
-
 
   /* ---------- شاشة «اختر حرفًا»: بطاقة يبدأ جوابها بالحرف المختار ---------- */
   var LETTERS = ['أ','ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
@@ -1050,6 +1024,19 @@
 
   var lastOver = null;
 
+  /* صوت فوز: نغمة صاعدة قصيرة (مؤثر صوتي، مش موسيقى) — تتناسب مع «لا موسيقى» */
+  function sfxWin() {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime + 0.02;
+    var notes = [523.25, 659.25, 783.99, 1046.5];
+    for (var i = 0; i < notes.length; i++) {
+      tone(notes[i], t + i * 0.095, 0.42, 0.075, 'triangle');
+      tone(notes[i] * 2, t + i * 0.095, 0.30, 0.022, 'sine');
+    }
+    /* رشّة بريق خفيفة في النهاية */
+    for (var j = 0; j < 5; j++) tone(1568 + j * 180, t + 0.42 + j * 0.045, 0.22, 0.014, 'sine');
+  }
+
   function celebrateWin() {
     var host = document.getElementById('games') || document.querySelector('#games .games-body');
     if (!host) return;
@@ -1058,21 +1045,34 @@
     var box = document.createElement('div');
     box.className = 'gcelebrate';
     box.setAttribute('aria-hidden', 'true');
-    var colors = ['#C9A45C', '#1E5B3A', '#E4C77B', '#0B3B5A', '#F0DFB4', '#2E7D52'];
-    var n = 48, html = '';
+    var colors = ['#C9A45C', '#1E5B3A', '#E4C77B', '#0B3B5A', '#F0DFB4', '#2E7D52', '#D4573B', '#6C4BA6'];
+    var n = 90, html = '';
     for (var i = 0; i < n; i++) {
       var left = Math.round(Math.random() * 100);
-      var delay = (Math.random() * 0.5).toFixed(2);
-      var dur = (1.6 + Math.random() * 1.1).toFixed(2);
+      var delay = (Math.random() * 0.9).toFixed(2);
+      var dur = (1.8 + Math.random() * 1.3).toFixed(2);
       var col = colors[i % colors.length];
-      var w = 8 + Math.round(Math.random() * 8);
+      var w = 9 + Math.round(Math.random() * 9);
       var rot = Math.round(Math.random() * 360);
-      html += '<i style="left:' + left + '%;background:' + col + ';width:' + w + 'px;height:' + (w + 4) + 'px;'
+      var round = i % 5 === 0 ? 'border-radius:50%;' : '';
+      html += '<i style="left:' + left + '%;background:' + col + ';width:' + w + 'px;height:' + (w + 5) + 'px;' + round
         + 'animation-delay:' + delay + 's;animation-duration:' + dur + 's;transform:rotate(' + rot + 'deg)"></i>';
     }
     box.innerHTML = html;
     host.appendChild(box);
-    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 3200);
+
+    /* اسم الفايز في شريط بارز فوق اللوحة */
+    var badge = document.createElement('div');
+    badge.className = 'gwin-badge';
+    badge.textContent = (gamesStatus ? gamesStatus.textContent : '') || '';
+    host.appendChild(badge);
+    setTimeout(function () { badge.classList.add('out'); }, 2100);
+
+    sfxWin();
+    setTimeout(function () {
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (badge.parentNode) badge.parentNode.removeChild(badge);
+    }, 3400);
   }
 
   function gamesWin(at) {
