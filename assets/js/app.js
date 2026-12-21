@@ -858,6 +858,7 @@
   var lettersEl = $('lettersScreen'), lettersGrid = $('lettersGrid'), letterNote = $('letterNote');
   var topActionsEl = document.querySelector('.top-actions');
   var lettersBusy = false;
+  var lastLetterId = -1;
 
   function buildLetters() {
     if (!lettersGrid || lettersGrid.childElementCount) return;
@@ -870,6 +871,7 @@
 
   function openLetters() {
     buildLetters();
+    lettersBusy = false;
     if (letterNote) letterNote.hidden = true;
     if (topActionsEl) topActionsEl.hidden = true;
     if (landingTop) landingTop.hidden = true;
@@ -879,18 +881,20 @@
   }
 
   function closeLetters() {
+    lettersBusy = false;
     if (lettersEl) lettersEl.hidden = true;
     if (topActionsEl) topActionsEl.hidden = false;
   }
 
   function fetchLetterCard(letter) {
     var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
-    var q = '?letter=' + encodeURIComponent(letter) + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
+    var q = '?letter=' + encodeURIComponent(letter) + '&not=' + lastLetterId + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
 
   /* البطاقة تفتح فوق شاشة الحروف، فالرجوع منها يرجّع للاختيار */
   function showLetterCard(d) {
+    if (d && typeof d.id === 'number') lastLetterId = d.id;
     var token = ++openToken;
     lastPos = 0;
     if (stage.hidden) navPush();
