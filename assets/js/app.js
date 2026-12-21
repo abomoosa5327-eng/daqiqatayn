@@ -222,6 +222,8 @@
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
     if (!studioEl.hidden) closeStudio(true);
+    if (gamesEl && !gamesEl.hidden) closeGames();
+    if (lettersEl && !lettersEl.hidden) closeLetters();
     if (!stage.hidden) closeStage(true);
     if (!startEl.hidden && !wheelScreen.hidden) backToChoices();
     showStart();
@@ -569,6 +571,12 @@
     return ar(n) + ' كتابًا';
   }
 
+  /* وصف كارت «اختر الكتب» يعرض الاختيار الحالي (الافتراضي: جميع الكتب) */
+  function syncBooksDesc() {
+    var el = document.getElementById('choiceBooksDesc');
+    if (el) el.textContent = selectionLabel();
+  }
+
   function selectionLabel() {
     if (!meta) return 'تخصيص';
     if (selected.length >= meta.books.length) return 'جميع الكتب';
@@ -631,6 +639,7 @@
     countEl.textContent = ar(total) + ' فائدة';
     secLabel.textContent = selectionLabel();
     secLabel.title = secLabel.textContent;
+    syncBooksDesc();
     closeSheet();
     resetSeen();
     buildDeck();
@@ -789,23 +798,10 @@
   }
 
   /* الافتتاحية تفضل في شاشة واحدة: لو المحتوى أطول من المتاح بنصغّر المقاسات شوية بالتدريج */
+  /* الرئيسية بقت بسكرول طبيعي (كارت فوق وأزرار تحت)، فمفيش تصغير تلقائي للمقاسات */
   function fitLanding() {
     var L = document.querySelector('.start-panel.landing');
-    if (!L) return;
-    var F = document.getElementById('frame');
-    var over = function () {
-      if (L.scrollHeight > L.clientHeight + 1) return true;
-      return !!(F && !F.hidden && F.scrollHeight > F.clientHeight + 1);
-    };
-    try {
-      L.style.setProperty('--ls', '1');
-      var s = 1, guard = 0;
-      while (guard++ < 12 && over()) {
-        s -= 0.05;
-        if (s < 0.7) break;
-        L.style.setProperty('--ls', String(s));
-      }
-    } catch (e) { /* القياس فشل: نعرض الافتتاحية بمقاسها الأصلي بدل شاشة فاضية */ }
+    if (L) L.style.setProperty('--ls', '1');
   }
 
   function hideStart() {
@@ -856,6 +852,194 @@
   });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
+
+  /* ---------- شاشة «اختر حرفًا»: بطاقة يبدأ جوابها بالحرف المختار ---------- */
+  var LETTERS = ['أ','ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
+  var lettersEl = $('lettersScreen'), lettersGrid = $('lettersGrid'), letterNote = $('letterNote');
+  var topActionsEl = document.querySelector('.top-actions');
+  var lettersBusy = false;
+
+  function buildLetters() {
+    if (!lettersGrid || lettersGrid.childElementCount) return;
+    var html = '';
+    for (var i = 0; i < LETTERS.length; i++) {
+      html += '<button type="button" class="lt" data-l="' + LETTERS[i] + '">' + LETTERS[i] + '</button>';
+    }
+    lettersGrid.innerHTML = html;
+  }
+
+  function openLetters() {
+    buildLetters();
+    if (letterNote) letterNote.hidden = true;
+    if (topActionsEl) topActionsEl.hidden = true;
+    if (landingTop) landingTop.hidden = true;
+    choicesEl.hidden = true;
+    wheelScreen.hidden = true;
+    if (lettersEl) lettersEl.hidden = false;
+  }
+
+  function closeLetters() {
+    if (lettersEl) lettersEl.hidden = true;
+    if (topActionsEl) topActionsEl.hidden = false;
+  }
+
+  function fetchLetterCard(letter) {
+    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
+    var q = '?letter=' + encodeURIComponent(letter) + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
+    return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+
+  /* البطاقة تفتح فوق شاشة الحروف، فالرجوع منها يرجّع للاختيار */
+  function showLetterCard(d) {
+    var token = ++openToken;
+    lastPos = 0;
+    if (stage.hidden) navPush();
+    stage.hidden = false;
+    actions.hidden = true;
+    card.className = 'card skeleton';
+    card.innerHTML = '<div class="skel-inner"><span class="skel-ring"></span></div>';
+    document.body.classList.add('lock');
+    requestAnimationFrame(function () {
+      stage.classList.add('on');
+      try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
+    });
+    cardFonts(d.text).then(function () {
+      if (token !== openToken) return;
+      current = d;
+      try { renderCard(d); } catch (err) { renderCardError('تعذّر عرض هذه البطاقة.'); }
+    });
+  }
+
+  function pickLetter(letter, btn) {
+    if (lettersBusy) return;
+    lettersBusy = true;
+    if (letterNote) letterNote.hidden = true;
+    if (btn) btn.classList.add('busy');
+    withTimeout(fetchLetterCard(letter), REQ_TIMEOUT).then(function (res) {
+      lettersBusy = false;
+      if (btn) btn.classList.remove('busy');
+      if (res && res.ok && typeof res.text === 'string' && res.text) { showLetterCard(res); return; }
+      if (res && res.error === 'empty_letter') {
+        if (letterNote) letterNote.hidden = false;
+        return;
+      }
+      toast(res && res.error === 'busy' ? 'جميع البطاقات مشغولة الآن، حاول بعد قليل.' : 'تعذّر فتح البطاقة، حاول مرة أخرى.');
+    }, function (err) {
+      lettersBusy = false;
+      if (btn) btn.classList.remove('busy');
+      toast(err && err.name === 'timeout' ? 'الاتصال بطيء، حاول مرة أخرى.' : 'لا يوجد اتصال، حاول مرة أخرى.');
+    });
+  }
+
+  /* ---------- فاصل تنشيطي: إكس-أو ٣×٣ وأربعة في خط ٦×٧ (لاعبان على نفس الجهاز) ---------- */
+  var gamesEl = $('games'), gamesBoard = $('gamesBoard'), gamesStatus = $('gamesStatus');
+  var gameXo = $('gameXo'), gameFour = $('gameFour'), gamesReset = $('gamesReset'), gamesBack = $('gamesBack');
+  var G = { mode: 'xo', turn: 1, cells: [], over: null, cols: 3, need: 3 };
+
+  function gamesSetup(mode) {
+    G.mode = mode;
+    G.turn = 1;
+    G.over = null;
+    G.cols = mode === 'xo' ? 3 : 7;
+    G.need = mode === 'xo' ? 3 : 4;
+    G.cells = [];
+    var n = mode === 'xo' ? 9 : 42;
+    for (var i = 0; i < n; i++) G.cells.push(0);
+    if (gamesBoard) {
+      gamesBoard.className = 'gboard ' + (mode === 'xo' ? 'g-xo' : 'g-four');
+      gamesBoard.style.setProperty('--cols', String(G.cols));
+    }
+    if (gameXo) { gameXo.classList.toggle('on', mode === 'xo'); gameXo.setAttribute('aria-selected', mode === 'xo' ? 'true' : 'false'); }
+    if (gameFour) { gameFour.classList.toggle('on', mode === 'four'); gameFour.setAttribute('aria-selected', mode === 'four' ? 'true' : 'false'); }
+    renderGames();
+  }
+
+  function renderGames() {
+    if (!gamesBoard) return;
+    var html = '';
+    for (var i = 0; i < G.cells.length; i++) {
+      var v = G.cells[i];
+      html += '<button type="button" class="gcell' + (v === 1 ? ' p1' : v === 2 ? ' p2' : '') + '" data-i="' + i + '"'
+        + (v || G.over ? ' disabled' : '') + '>' + (v === 1 ? '✕' : v === 2 ? '◯' : '') + '</button>';
+    }
+    gamesBoard.innerHTML = html;
+    if (gamesStatus) {
+      gamesStatus.textContent = G.over === 'draw' ? 'تعادل' : G.over ? ('فاز اللاعب ' + ar(G.over)) : ('دور اللاعب ' + ar(G.turn));
+      gamesStatus.className = 'games-status' + (G.over ? ' done' : '');
+    }
+  }
+
+  function gamesWin(at) {
+    var v = G.cells[at], cols = G.cols, rows = Math.round(G.cells.length / cols);
+    var r = Math.floor(at / cols), c = at % cols;
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var d = 0; d < dirs.length; d++) {
+      var dr = dirs[d][0], dc = dirs[d][1], count = 1, s, rr, cc;
+      for (s = 1; s < G.need; s++) {
+        rr = r + dr * s; cc = c + dc * s;
+        if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) break;
+        if (G.cells[rr * cols + cc] === v) count++; else break;
+      }
+      for (s = 1; s < G.need; s++) {
+        rr = r - dr * s; cc = c - dc * s;
+        if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) break;
+        if (G.cells[rr * cols + cc] === v) count++; else break;
+      }
+      if (count >= G.need) return true;
+    }
+    return false;
+  }
+
+  function openGames() {
+    if (!gamesEl) return;
+    gamesEl.hidden = false;
+    document.body.classList.add('lock');
+    gamesSetup('xo');
+  }
+  function closeGames() {
+    if (!gamesEl || gamesEl.hidden) return;
+    gamesEl.hidden = true;
+    if (stage.hidden && sheet.hidden && startEl.hidden && (!lettersEl || lettersEl.hidden)) document.body.classList.remove('lock');
+  }
+
+  if (gamesBoard) {
+    gamesBoard.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.gcell') : null;
+      if (!b || G.over) return;
+      var i = Number(b.getAttribute('data-i'));
+      if (G.cells[i]) return;
+      G.cells[i] = G.turn;
+      sfxTap();
+      if (gamesWin(i)) G.over = G.turn;
+      else if (G.cells.every(function (x) { return !!x; })) G.over = 'draw';
+      else G.turn = G.turn === 1 ? 2 : 1;
+      renderGames();
+    });
+  }
+  if (gameXo) gameXo.addEventListener('click', function () { sfxTap(); gamesSetup('xo'); });
+  if (gameFour) gameFour.addEventListener('click', function () { sfxTap(); gamesSetup('four'); });
+  if (gamesReset) gamesReset.addEventListener('click', function () { sfxTap(); gamesSetup(G.mode); });
+  if (gamesBack) gamesBack.addEventListener('click', function () { sfxTap(); navHome(); });
+
+  var optLetter = $('optLetter');
+  if (optLetter) optLetter.addEventListener('click', function () { sfxTap(); navPush(); openLetters(); });
+  var optGames = $('optGames');
+  if (optGames) optGames.addEventListener('click', function () { sfxTap(); navPush(); openGames(); });
+
+  if (lettersGrid) {
+    lettersGrid.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.lt') : null;
+      if (!b) return;
+      pickLetter(b.getAttribute('data-l'), b);
+    });
+  }
+  if (lettersEl) {
+    var lettersBackBtn = $('lettersBack');
+    if (lettersBackBtn) lettersBackBtn.addEventListener('click', function () { sfxTap(); navHome(); });
+    var letterAgainBtn = $('letterAgain');
+    if (letterAgainBtn) letterAgainBtn.addEventListener('click', function () { if (letterNote) letterNote.hidden = true; });
+  }
+
   if (homeBtn) homeBtn.addEventListener('click', function () { sfxTap(); navHome(); });
   function backToChoices() {
     sfxTap();
@@ -874,8 +1058,19 @@
 
   /* ---------- مشاركة الموقع: نسخ الوصف والرابط ---------- */
   var SHARE_TITLE = 'المجالس العامرة — فائدة في دقيقتين';
-  var SHARE_BODY = 'اجعل لمجلسك نصيبًا من الذكر: اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.';
-  var SHARE_TEXT = SHARE_TITLE + '\n' + SHARE_BODY + '\n' + SITE;
+  /* نص «شارك الموقع» كما أرسله حسام حرفيًا — بلا تعديل ولا إضافة */
+  var SHARE_BODY = 'شاركنا لنحيي جذوة العلم في بيوتنا ومجالسنا، في وقت قصير، وأسلوب يسير، ولقاء نافع مثير.\n'
+    + 'فائدة في دقيقتين مناسبة لـ:\n'
+    + '\n'
+    + '-الأهل والأبناء في البيوت\n'
+    + '-الأصدقاء والجيران في اللقاءات\n'
+    + '-الموظفين والزملاء في العمل\n'
+    + '-الأصحاب والشباب في الطلعات\n'
+    + '- المعلمين والمعلمات في المدارس\n'
+    + '- المربين والمرشدين في الحلقات\n'
+    + 'شارك بالنشر واحتسب عظيم الأجر';
+  var SHARE_URL_LINE = 'https://daqiqatayn.pages.dev/';
+  var SHARE_TEXT = SHARE_BODY + '\n' + SHARE_URL_LINE;
   var shareSiteBtn = $('shareSiteBtn');
 
   function legacyCopy(t) {
@@ -1233,6 +1428,7 @@
       countEl.textContent = ar(total) + ' فائدة';
       secLabel.textContent = selectionLabel();
       secLabel.title = secLabel.textContent;
+      syncBooksDesc();
       renderBooks();
       buildDeck();
       whenReady().then(function () { booting = false; showStart(); });
