@@ -1011,9 +1011,41 @@
     }
     gamesBoard.innerHTML = html;
     if (gamesStatus) {
-      gamesStatus.textContent = G.over === 'draw' ? 'تعادل' : G.over ? ('فاز اللاعب ' + ar(G.over)) : ('دور اللاعب ' + ar(G.turn));
+      gamesStatus.textContent = G.over === 'draw' ? 'تعادل' : G.over ? ('فاز ' + (G.over === 1 ? 'اللاعب الأول' : 'اللاعب الثاني')) : ('دور اللاعب ' + ar(G.turn));
       gamesStatus.className = 'games-status' + (G.over ? ' done' : '');
     }
+    /* احتفال عند الفوز: كونفيتي بصري فقط (بدون موسيقى) + اسم الفايز */
+    if (G.over && G.over !== 'draw') {
+      if (lastOver !== G.over) celebrateWin();
+    }
+    lastOver = G.over;
+  }
+
+  var lastOver = null;
+
+  function celebrateWin() {
+    var host = document.getElementById('games') || document.querySelector('#games .games-body');
+    if (!host) return;
+    var old = host.querySelector('.gcelebrate');
+    if (old) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.className = 'gcelebrate';
+    box.setAttribute('aria-hidden', 'true');
+    var colors = ['#C9A45C', '#1E5B3A', '#E4C77B', '#0B3B5A', '#F0DFB4', '#2E7D52'];
+    var n = 48, html = '';
+    for (var i = 0; i < n; i++) {
+      var left = Math.round(Math.random() * 100);
+      var delay = (Math.random() * 0.5).toFixed(2);
+      var dur = (1.6 + Math.random() * 1.1).toFixed(2);
+      var col = colors[i % colors.length];
+      var w = 8 + Math.round(Math.random() * 8);
+      var rot = Math.round(Math.random() * 360);
+      html += '<i style="left:' + left + '%;background:' + col + ';width:' + w + 'px;height:' + (w + 4) + 'px;'
+        + 'animation-delay:' + delay + 's;animation-duration:' + dur + 's;transform:rotate(' + rot + 'deg)"></i>';
+    }
+    box.innerHTML = html;
+    host.appendChild(box);
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 3200);
   }
 
   function gamesWin(at) {
