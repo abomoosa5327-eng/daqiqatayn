@@ -832,3 +832,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* STAGE-TOP: البطاقة لازم تظهر فوق شاشة الحروف وكل عناصر الصفحة */
 .stage{z-index:99999 !important}
+
+/* SITE-HEADER: صف مستقل لزر المشاركة — ممنوع يتداخل مع أي بطاقة */
+.site-header{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  width:100%;padding:2px 2px 10px;margin:0 0 8px;position:relative;z-index:5;
+  border-bottom:1px solid rgba(201,164,92,.26);
+}
+.site-header .share-site{min-height:36px;padding:0 13px;font-size:13px}
+@media (max-width:360px){.site-header .share-site{min-height:34px;padding:0 11px;font-size:12.5px}}
