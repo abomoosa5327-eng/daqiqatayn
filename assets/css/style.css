@@ -828,3 +828,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   box-shadow:0 2px 6px rgba(11,30,54,.18);
 }
 .sview-rot svg{width:17px;height:17px}
+
+
+/* STAGE-TOP: البطاقة لازم تظهر فوق شاشة الحروف وكل عناصر الصفحة */
+.stage{z-index:99999 !important}
