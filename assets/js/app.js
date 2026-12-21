@@ -869,6 +869,16 @@
     lettersGrid.innerHTML = html;
   }
 
+  /* عناصر الرئيسية العائمة (شريط التوقيت/الكارت/الصف الاجتماعي) كانت بتغطي شاشة الحروف
+     وتمنع اللمس — بنخفيها كلها طول ما إحنا في شاشة الحروف. */
+  function homeChrome(hide) {
+    var sel = ['.ilm-timer-row', '.ilm-card', '.social-row', '.ilm-install-row'];
+    for (var i = 0; i < sel.length; i++) {
+      var el = document.querySelector(sel[i]);
+      if (el) el.style.display = hide ? 'none' : '';
+    }
+  }
+
   function openLetters() {
     buildLetters();
     lettersBusy = false;
@@ -877,6 +887,7 @@
     if (landingTop) landingTop.hidden = true;
     choicesEl.hidden = true;
     wheelScreen.hidden = true;
+    homeChrome(true);
     if (lettersEl) lettersEl.hidden = false;
   }
 
@@ -884,6 +895,7 @@
     lettersBusy = false;
     if (lettersEl) lettersEl.hidden = true;
     if (topActionsEl) topActionsEl.hidden = false;
+    homeChrome(false);
   }
 
   function fetchLetterCard(letter) {
