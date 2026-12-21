@@ -577,3 +577,225 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   .card,.tile,.btn{transition:none!important}
 }
+
+/* ================= إضافات الرئيسية (دقيقتين) =================
+   كارت البطاقات الصغير فوق، عدّاد الدقيقتين، كارت رمضان،
+   أزرار القنوات والتثبيت، شاشة «اختر حرفًا»، وشاشة «فاصل تنشيطي». */
+
+/* الرئيسية بسكرول طبيعي بدل ما تتزنق في شاشة واحدة */
+.start-panel.landing{
+  height:100%;max-height:100%;justify-content:flex-start;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+}
+.landing .frame{flex:0 0 auto;height:auto;min-height:100dvh;justify-content:center}
+
+/* ---------- كارت «بطاقات في فضل العلم ونشره» ---------- */
+.ilm-card{
+  position:relative;width:100%;margin:0 0 clamp(4px,1svh,8px);text-align:center;cursor:pointer;
+  padding:clamp(5px,.9svh,7px) clamp(8px,2.6vw,12px) clamp(5px,1svh,8px);
+  border-radius:15px;
+  background:linear-gradient(165deg,#FFFDF8 0%,#FAF0D8 100%);
+  border:1.5px solid rgba(196,154,82,.62);
+  box-shadow:0 4px 12px rgba(11,58,108,.07), inset 0 0 0 3px rgba(255,255,255,.62);
+  transition:opacity .2s ease, transform .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ilm-card.is-out{opacity:0;transform:translateY(-4px)}
+.ilm-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:clamp(2px,.5svh,4px)}
+.ilm-badge{
+  font-family:var(--f-ui);font-weight:700;line-height:1.6;
+  font-size:calc(clamp(9px,1.28svh,10.5px) * var(--ls,1));
+  color:#F6E3B4;background:linear-gradient(160deg,#12513A 0%,#0A3626 100%);
+  border:1px solid rgba(233,201,128,.6);border-radius:999px;padding:0 9px;
+  max-width:calc(100% - 30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ilm-next{
+  flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;padding:0;
+  border-radius:50%;border:1px solid rgba(196,154,82,.6);background:#FFFCF4;color:#0F7A4A;
+  box-shadow:0 2px 5px rgba(11,58,108,.09);
+}
+.ilm-next svg{width:12px;height:12px;display:block}
+.ilm-next.is-spin svg{animation:ilmSpin .5s ease}
+@keyframes ilmSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.ilm-text{
+  margin:0;font-family:var(--f-q);font-weight:700;color:#1E1B2E;text-wrap:balance;
+  font-size:calc(clamp(12.5px,1.95svh,15.5px) * var(--ls,1));line-height:1.7;
+}
+.ilm-card.is-long .ilm-text{font-size:calc(clamp(11.5px,1.72svh,13.5px) * var(--ls,1));line-height:1.6}
+.ilm-ref{
+  margin:clamp(1px,.3svh,3px) 0 0;font-family:var(--f-ui);font-weight:600;
+  font-size:calc(clamp(9.5px,1.28svh,11px) * var(--ls,1));color:#8C6323;
+}
+.ilm-card:active{transform:translateY(1px)}
+
+/* ---------- عدّاد الدقيقتين ---------- */
+.ilm-timer-row{display:flex;justify-content:flex-start;margin:0 0 clamp(4px,1svh,8px)}
+.ilm-timer{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;
+  background:#FFFCF4;border:1px solid rgba(196,154,82,.5);color:#0B3A6C;
+  font-family:var(--f-ui);font-weight:800;font-size:12.5px;
+  box-shadow:0 2px 0 rgba(201,164,92,.18);font-variant-numeric:tabular-nums;
+  transition:background .18s ease, color .18s ease, border-color .18s ease;
+}
+.ilm-timer svg{width:15px;height:15px;flex:0 0 15px}
+.ilm-timer.is-run{background:#EAF5EE;border-color:#CFE7D9;color:#0F7A4A}
+.ilm-timer.is-done{background:#B82828;border-color:#8E1F1F;color:#FFF8E7;box-shadow:0 2px 0 #8E1F1F}
+
+/* ---------- كارت رمضان ---------- */
+.rm-card{
+  position:relative;margin:clamp(8px,2svh,14px) 0 0;text-align:center;overflow:hidden;
+  padding:clamp(9px,1.8svh,14px) 12px clamp(8px,1.6svh,12px);
+  border-radius:18px;color:#FBF3DF;
+  background:radial-gradient(120% 85% at 50% 0%, rgba(233,201,128,.20) 0%, rgba(233,201,128,0) 58%),
+             linear-gradient(168deg,#12513A 0%,#0C412F 52%,#0A3626 100%);
+  box-shadow:0 12px 24px rgba(10,54,38,.26), inset 0 0 0 1.5px rgba(233,201,128,.75), inset 0 0 0 5px rgba(255,255,255,.05);
+}
+.rm-card::before{content:"";position:absolute;inset:8px;border-radius:12px;border:1px solid rgba(233,201,128,.18);pointer-events:none}
+.rm-card>*{position:relative;z-index:1}
+.rm-orn{display:flex;justify-content:center;margin:0 0 clamp(4px,1svh,8px);color:#E9C980}
+.rm-orn svg{width:48px;height:9px;display:block}
+.rm-h{
+  margin:0 auto clamp(3px,.8svh,6px);font-family:var(--f-ui);font-weight:800;line-height:1.7;color:#FFF8E7;
+  font-size:calc(clamp(12.5px,1.85svh,14.5px) * var(--ls,1));max-width:330px;
+}
+.rm-y{color:#F2DCAA}
+.rm-line{
+  margin:0 auto clamp(6px,1.2svh,10px);font-family:var(--f-ui);font-weight:600;line-height:1.8;
+  color:rgba(251,243,223,.9);font-size:calc(clamp(10.5px,1.5svh,12px) * var(--ls,1));max-width:320px;
+}
+.rm-count{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:320px;margin:0 auto}
+.rm-c{background:rgba(255,255,255,.07);border:1px solid rgba(233,201,128,.26);border-radius:12px;padding:5px 2px 4px}
+.rm-c b{
+  display:block;font-family:var(--f-ui);font-weight:800;color:#F6E3B4;line-height:1.25;
+  font-size:calc(clamp(14px,2.1svh,17px) * var(--ls,1));font-variant-numeric:tabular-nums;
+}
+.rm-c span{
+  display:block;margin-top:1px;font-family:var(--f-ui);color:rgba(251,243,223,.8);
+  font-size:calc(clamp(8.5px,1.2svh,10px) * var(--ls,1));
+}
+.rm-fine{
+  margin:clamp(5px,1svh,8px) auto 0;font-family:var(--f-ui);line-height:1.7;color:rgba(251,243,223,.7);
+  font-size:calc(clamp(8.5px,1.2svh,10px) * var(--ls,1));max-width:320px;
+}
+.rm-card.is-now .rm-count{display:none}
+
+/* ---------- أزرار القنوات + تثبيت التطبيق ---------- */
+.ilm-social{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:clamp(4px,1svh,8px)}
+.ilm-soc{
+  width:32px;height:32px;display:grid;place-items:center;border-radius:50%;
+  background:#FFFCF4;border:1px solid rgba(196,154,82,.5);
+  box-shadow:0 2px 0 rgba(201,164,92,.18);
+  transition:transform .12s ease;
+}
+.ilm-soc svg{width:18px;height:18px;display:block}
+.ilm-soc-tg{color:#229ED9}
+.ilm-soc-wa{color:#25D366}
+.ilm-soc:active{transform:translateY(1px)}
+.ilm-install{
+  display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;
+  background:#FFFCF4;border:1px solid rgba(196,154,82,.5);color:#0B3A6C;
+  font-family:var(--f-ui);font-weight:800;font-size:12px;
+  box-shadow:0 2px 0 rgba(201,164,92,.18);
+}
+.ilm-install[hidden]{display:none}
+.ilm-install svg{width:15px;height:15px;flex:0 0 15px}
+.ilm-install:active{transform:translateY(1px)}
+.ilm-note{
+  width:100%;margin:6px 0 0;text-align:center;font-family:var(--f-ui);font-weight:700;
+  font-size:11.5px;line-height:1.7;color:#6A6478;
+}
+.ilm-note[hidden]{display:none}
+
+/* ---------- شاشة «اختر حرفًا» ---------- */
+.letters-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%;margin:2px 0 4px}
+.lt{
+  aspect-ratio:1;display:grid;place-items:center;border-radius:12px;
+  background:#FFFCF4;border:1.5px solid var(--brand-gold);color:var(--navy);
+  font-family:var(--f-q);font-weight:700;font-size:calc(clamp(17px,3.1svh,22px) * var(--ls,1));
+  box-shadow:0 3px 0 #E7D8B2;transition:transform .1s ease, box-shadow .1s ease;
+}
+.lt:active{transform:translateY(2px);box-shadow:0 1px 0 #E7D8B2}
+.lt.busy{opacity:.45}
+.letter-note{
+  width:100%;margin:0 0 6px;padding:9px 12px;border-radius:14px;text-align:center;
+  background:#FDF1E4;border:1px solid #E9CFA8;color:#8A4B14;
+  font-family:var(--f-ui);font-weight:700;font-size:13px;line-height:1.7;
+}
+.letter-note[hidden]{display:none}
+.letter-note button{
+  display:block;margin:8px auto 0;min-height:36px;padding:0 16px;border-radius:999px;
+  background:var(--green);color:#fff;font-weight:800;font-size:13px;box-shadow:0 3px 0 var(--green-deep);
+}
+@media (max-width:340px){
+  .letters-grid{gap:5px}
+  .lt{font-size:16px;border-radius:10px}
+}
+
+/* ---------- فاصل تنشيطي: ألعاب ---------- */
+.games{
+  position:fixed;inset:0;z-index:83;display:flex;flex-direction:column;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #FFF9EA 0%, rgba(255,249,234,0) 60%),
+    radial-gradient(90% 50% at 50% 110%, #F6E9C8 0%, rgba(246,233,200,0) 60%),
+    var(--paper);
+}
+.games[hidden]{display:none}
+.games-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  background:rgba(251,243,223,.94);border-bottom:1px solid rgba(201,164,92,.32);
+  backdrop-filter:blur(8px);
+}
+.games-body{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:14px 14px calc(16px + env(safe-area-inset-bottom));overflow:auto;
+}
+.gswitch{display:flex;gap:8px;width:100%;max-width:420px}
+.gsw{
+  flex:1;min-height:42px;border-radius:13px;background:#FFFCF4;border:1.5px solid var(--paper-edge);
+  color:var(--ink-soft);font-family:var(--f-ui);font-weight:800;font-size:13.5px;
+  box-shadow:0 3px 0 var(--paper-edge);
+}
+.gsw.on{background:var(--green);color:#fff;border-color:var(--green-deep);box-shadow:0 3px 0 var(--green-deep)}
+.games-status{
+  margin:0;min-height:26px;text-align:center;font-family:var(--f-ui);font-weight:800;
+  font-size:15.5px;color:var(--navy);
+}
+.games-status.done{color:var(--green)}
+.gboard{
+  display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:6px;
+  width:100%;max-width:420px;margin:0 auto;
+}
+.g-xo{max-width:290px}
+.gcell{
+  aspect-ratio:1;display:grid;place-items:center;border-radius:12px;padding:0;
+  background:#FFFCF4;border:1.5px solid rgba(196,154,82,.55);
+  color:var(--navy);font-weight:800;line-height:1;
+  transition:background .12s ease;
+}
+.g-xo .gcell{font-size:46px;border-radius:16px}
+.g-four .gcell{font-size:21px;border-radius:10px}
+.gcell.p1{background:#EAF5EE;border-color:#CFE7D9;color:var(--green)}
+.gcell.p2{background:#FDF4DF;border-color:#EBD9AF;color:#B8862B}
+.gcell:disabled{cursor:default}
+.games-reset{width:100%;max-width:420px;flex:0 0 auto}
+@media (max-width:340px){
+  .g-xo{max-width:250px}
+  .g-xo .gcell{font-size:38px}
+  .g-four .gcell{font-size:18px}
+  .gboard{gap:5px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ilm-card{transition:none}
+  .ilm-next.is-spin svg{animation:none}
+}
+
+/* أيقونات الكروت الجديدة */
+.letter-art{
+  font-family:var(--f-q);font-weight:700;font-size:36px;line-height:1;color:var(--navy);
+}
+.xo-art{display:inline-flex;align-items:center;gap:3px;font-family:var(--f-ui);font-weight:800;font-size:20px;line-height:1}
+.xo-art i{font-style:normal}
+.xo-art i:first-child{color:var(--green)}
+.xo-art i:last-child{color:#B8862B}
