@@ -117,7 +117,8 @@
 
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
-    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
+    var books = secBooks ? secBooks.ids.join(',')
+      : (selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(','));
     var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
@@ -219,6 +220,7 @@
 
   /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
   function goHomeView() {
+    resetSec();
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
     if (!studioEl.hidden) closeStudio(true);
@@ -718,7 +720,7 @@
   var wheelRot = 0;
   var spinning = false;
 
-  function poolSize() { return total; }
+  function poolSize() { return secBooks ? secBooks.count : total; }
 
   function pickWheelNumbers() {
     if (!meta) return;
@@ -852,6 +854,31 @@
   });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
+  /* ---------- قسم «الثبات والانتكاسة» ---------- */
+  /* الـ١٥٦ بطاقة دخلت العجلة الرئيسية ككتب ٧ و٨ و٩ (وسائل الثبات ٩٢، سفير العلم ٤٠، الانتكاسة ٢٤)،
+     والقسم بيفتح نفس العجلة لكن على هذه الكتب فقط، بلونه الخاص. */
+  var THABIT_BOOKS = [7, 8, 9];
+  var THABIT_COUNT = 156;
+  var secBooks = null;
+  var optThabit = document.getElementById('optThabit');
+  var wheelSec = document.getElementById('wheelSec');
+
+  function resetSec() {
+    if (!secBooks) return;
+    secBooks = null;
+    document.body.classList.remove('thabit-mode');
+    if (wheelSec) wheelSec.hidden = true;
+  }
+
+  if (optThabit) {
+    optThabit.addEventListener('click', function () {
+      secBooks = { ids: THABIT_BOOKS, count: THABIT_COUNT };
+      document.body.classList.add('thabit-mode');
+      if (wheelSec) wheelSec.hidden = false;
+      sfxTap(); navPush(); openWheel();
+    });
+  }
+
 
   /* ---------- شاشة «اختر حرفًا»: بطاقة يبدأ جوابها بالحرف المختار ---------- */
   var LETTERS = ['أ','ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
