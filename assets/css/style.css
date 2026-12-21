@@ -841,3 +841,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 .site-header .share-site{min-height:36px;padding:0 13px;font-size:13px}
 @media (max-width:360px){.site-header .share-site{min-height:34px;padding:0 11px;font-size:12.5px}}
+
+/* LETTERS-VIEW: شاشة الحروف/العجلة شاشة مستقلة تمامًا (مش جزء من تدفق الصفحة) */
+.wheel-screen{
+  position:fixed;inset:0;z-index:40;overflow:auto;
+  padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  background:#FBF6EA;justify-content:center;
+}
+.wheel-screen[hidden]{display:none}
+body.lock{overflow:hidden}
+body.letters-open{overflow:hidden}
