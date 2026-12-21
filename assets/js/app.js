@@ -888,6 +888,7 @@
     choicesEl.hidden = true;
     wheelScreen.hidden = true;
     homeChrome(true);
+    document.body.classList.add('letters-open');
     if (lettersEl) lettersEl.hidden = false;
   }
 
@@ -896,6 +897,7 @@
     if (lettersEl) lettersEl.hidden = true;
     if (topActionsEl) topActionsEl.hidden = false;
     homeChrome(false);
+    document.body.classList.remove('letters-open');
   }
 
   function fetchLetterCard(letter) {
@@ -923,7 +925,6 @@
     letterCardOpen = true;
     /* البطاقة كانت بتترسم جوه حاوية الصفحة فمتغطيش الشاشة — بننقلها لجسم الصفحة نفسه. */
     if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
-    if (stage.hidden) navPush();
     stage.hidden = false;
     actions.hidden = true;
     card.className = 'card skeleton';
@@ -939,6 +940,22 @@
       try { renderCard(d); } catch (err) { renderCardError('تعذّر عرض هذه البطاقة.'); }
     });
   }
+
+
+  /* إغلاق بطاقة الحرف: نرجّع لشاشة الحروف، من غير أي تنقّل في شاشات الموقع. */
+  function closeLetterCard(e) {
+    if (!letterCardOpen) return;
+    if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+    letterCardOpen = false;
+    if (stage) { stage.classList.remove('on'); stage.hidden = true; }
+    if (document.body.classList.contains('lock')) document.body.classList.remove('lock');
+    if (lettersEl) lettersEl.hidden = false;
+    homeChrome(true);
+    try { window.scrollTo(0, 0); } catch (err) {}
+  }
+  if (closeBtn) closeBtn.addEventListener('click', closeLetterCard, true);
+  var backEl = stage ? stage.querySelector('.stage-back') : null;
+  if (backEl) backEl.addEventListener('click', closeLetterCard, true);
 
   function pickLetter(letter, btn) {
     if (lettersBusy) return;
