@@ -717,15 +717,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lt:active{transform:translateY(2px);box-shadow:0 1px 0 #E7D8B2}
 .lt.busy{opacity:.45}
 .letter-note{
-  width:100%;margin:0 0 6px;padding:9px 12px;border-radius:14px;text-align:center;
-  background:#FDF1E4;border:1px solid #E9CFA8;color:#8A4B14;
-  font-family:var(--f-ui);font-weight:700;font-size:13px;line-height:1.7;
+  width:100%;margin:0 0 8px;padding:11px 14px 12px;border-radius:16px;text-align:center;
+  background:linear-gradient(165deg,#FFFDF8 0%,#FAF0D8 100%);
+  border:1.5px solid rgba(196,154,82,.62);color:var(--navy);
+  box-shadow:0 4px 12px rgba(11,58,108,.07), inset 0 0 0 3px rgba(255,255,255,.62);
+  font-family:var(--f-ui);font-weight:700;font-size:13.5px;line-height:1.75;
 }
 .letter-note[hidden]{display:none}
 .letter-note button{
-  display:block;margin:8px auto 0;min-height:36px;padding:0 16px;border-radius:999px;
-  background:var(--green);color:#fff;font-weight:800;font-size:13px;box-shadow:0 3px 0 var(--green-deep);
+  display:block;margin:9px auto 0;min-height:36px;padding:0 18px;border-radius:999px;
+  background:#FFFCF4;border:1.5px solid var(--brand-gold);color:var(--navy);
+  font-family:var(--f-ui);font-weight:800;font-size:13px;box-shadow:0 2px 0 #E7D8B2;
 }
+.letter-note button:active{transform:translateY(2px);box-shadow:0 1px 0 #E7D8B2}
 @media (max-width:340px){
   .letters-grid{gap:5px}
   .lt{font-size:16px;border-radius:10px}
@@ -799,3 +803,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .xo-art i{font-style:normal}
 .xo-art i:first-child{color:var(--green)}
 .xo-art i:last-child{color:#B8862B}
+
+/* إخفاء زر «مشاركة» في شاشة الحروف (display:flex بتلغي [hidden] الافتراضي) */
+.top-actions[hidden]{display:none}
+
+/* ---------- «كل البطاقات»: شبكة صور زي معرض الصور ---------- */
+.studio-scroll{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:start;
+  padding:12px 10px calc(22px + env(safe-area-inset-bottom));
+}
+@media (min-width:560px){ .studio-scroll{grid-template-columns:repeat(4,1fr);gap:10px} }
+@media (min-width:760px){ .studio-scroll{grid-template-columns:repeat(5,1fr)} }
+.studio-item{position:relative;width:100%;height:0;padding-top:125%;border-radius:12px;border-width:1px;box-shadow:0 3px 10px rgba(11,30,54,.10);overflow:hidden}
+.studio-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.studio-item img{border-radius:11px}
+.studio-no{font-size:10px;padding:1px 7px;inset-block-start:5px;inset-inline-end:5px}
+.studio-msg{grid-column:1/-1}
+
+/* عارض «كل البطاقات»: زر التدوير والعدّاد */
+.sview-rot{
+  position:absolute;inset-block-start:8px;inset-inline-start:8px;z-index:2;
+  width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+  background:rgba(255,252,244,.94);border:1px solid rgba(201,164,92,.55);color:var(--navy);
+  box-shadow:0 2px 6px rgba(11,30,54,.18);
+}
+.sview-rot svg{width:17px;height:17px}
