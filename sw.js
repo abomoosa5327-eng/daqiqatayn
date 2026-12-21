@@ -1,6 +1,6 @@
 /* service worker: يخلي الموقع يفتح أوفلاين، ويجيب أي تحديث من الشبكة أول ما تكون فيه شبكة.
    البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا. */
-var CACHE = 'dq-v3';
+var CACHE = 'dq-v4';
 var SHELL = [
   '/', '/index.html',
   '/assets/css/style.css', '/assets/css/fonts.css',
