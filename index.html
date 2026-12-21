@@ -82,6 +82,24 @@
     </div>
 
     <div id="landingTop" class="landing-top">
+    <section class="ilm-card" id="ilmCard" aria-label="بطاقات في فضل العلم ونشره">
+      <div class="ilm-top">
+        <span class="ilm-badge" id="ilmBadge"></span>
+        <button class="ilm-next" id="ilmNext" type="button" aria-label="بطاقة أخرى">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="ilm-text" id="ilmText"></p>
+      <p class="ilm-ref" id="ilmRef"></p>
+    </section>
+
+    <div class="ilm-timer-row">
+      <button class="ilm-timer" id="ilmTimer" type="button" aria-label="عدّاد دقيقتين">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.2" r="7.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9.2v4.2l2.7 1.6M9.4 3.2h5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span id="ilmTimerText">٢:٠٠</span>
+      </button>
+    </div>
+
       <div class="landing-brand">
         <img class="landing-mark" src="assets/img/logo.webp" alt="شعار دقيقتين — فائدة في دقيقتين" width="96" height="96">
       </div>
@@ -103,8 +121,8 @@
           <svg viewBox="0 0 24 24" class="studio-ico"><rect x="7" y="3.5" width="12" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5 6.5v12.2A2.3 2.3 0 0 0 7.3 21H15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 7.5h6M10 11h6M10 14.5h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </span>
         <span class="choice-text">
-          <span class="choice-title">الاستوديو</span>
-          <span class="choice-desc">كل البطاقات كصور جاهزة، قلّب فيها وشاركها</span>
+          <span class="choice-title">كل البطاقات</span>
+          <span class="choice-desc">جميع البطاقات كصور جاهزة تنقّل بينها وشاركها</span>
         </span>
       </button>
 
@@ -112,7 +130,7 @@
         <span class="choice-art" aria-hidden="true"><canvas id="wheelThumb" width="240" height="240"></canvas></span>
         <span class="choice-text">
           <span class="choice-title">أدِر العجلة</span>
-          <span class="choice-desc">العجلة تختار لك رقمًا</span>
+          <span class="choice-desc">عجلة الفوائد تخرج لك رقمًا</span>
         </span>
       </button>
 
@@ -121,20 +139,61 @@
           <span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </span>
         <span class="choice-text">
-          <span class="choice-title">اختر رقمًا بنفسك</span>
+          <span class="choice-title">اختر رقمًا</span>
           <span class="choice-desc">افتح شبكة الأرقام واختر</span>
         </span>
       </button>
 
-      <button id="optCustom" class="choice choice-custom" type="button">
+      <button id="optLetter" class="choice" type="button">
+        <span class="choice-art" aria-hidden="true"><span class="letter-art">أ</span></span>
+        <span class="choice-text">
+          <span class="choice-title">اختر حرفًا</span>
+          <span class="choice-desc">الجواب يبدأ بالحرف المختار</span>
+        </span>
+      </button>
+
+      <button id="optGames" class="choice" type="button">
+        <span class="choice-art" aria-hidden="true"><span class="xo-art"><i>✕</i><i>◯</i></span></span>
+        <span class="choice-text">
+          <span class="choice-title">فاصل تنشيطي</span>
+          <span class="choice-desc">ألعاب: إكس-أو (٣×٣) وأربعة في خط (٦×٧)</span>
+        </span>
+      </button>      <button id="optCustom" class="choice choice-custom" type="button">
         <span class="choice-art" aria-hidden="true">
           <svg viewBox="0 0 24 24" class="custom-ico"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         </span>
         <span class="choice-text">
-          <span class="choice-title">تخصيص</span>
-          <span class="choice-desc">اختر الكتب التي تظهر منها الفوائد</span>
+          <span class="choice-title">اختر الكتب</span>
+          <span class="choice-desc" id="choiceBooksDesc">جميع الكتب</span>
         </span>
       </button>
+
+      <section class="rm-card" id="rmCard" aria-label="العدّ التنازلي لرمضان">
+        <span class="rm-orn" aria-hidden="true"><svg viewBox="0 0 54 10"><path d="M2 5h16M36 5h16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M27 1.7 30.3 5 27 8.3 23.7 5z" fill="currentColor"/></svg></span>
+        <h2 class="rm-h" id="rmHead">اقترب رمضان <span class="rm-y" id="rmYear"></span> هـ، اللهم بلّغنا رمضان!</h2>
+        <p class="rm-line" id="rmLine">جارٍ حساب الوقت المتبقي…</p>
+        <div class="rm-count">
+          <div class="rm-c"><b id="rmD">٠٠</b><span>يوم</span></div>
+          <div class="rm-c"><b id="rmH">٠٠</b><span>ساعة</span></div>
+          <div class="rm-c"><b id="rmM">٠٠</b><span>دقيقة</span></div>
+          <div class="rm-c"><b id="rmS">٠٠</b><span>ثانية</span></div>
+        </div>
+        <p class="rm-fine" id="rmFine">التاريخ تقديري وفق تقويم أم القرى، ويُثبَّت بدء الشهر بالرؤية الشرعية.</p>
+      </section>
+
+      <div class="ilm-social">
+        <a class="ilm-soc ilm-soc-tg" href="https://t.me/dgegtyn" target="_blank" rel="noopener" aria-label="قناة التليجرام">
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M21.6 4.3 18.5 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7 12.1 2.5 10.7c-1-.3-1-1 .2-1.4l17.8-6.9c.8-.3 1.5.2 1.1 1.9z"/></svg>
+        </a>
+        <a class="ilm-soc ilm-soc-wa" href="https://whatsapp.com/channel/0029Vb8Uy73InlqHK4avdM1r" target="_blank" rel="noopener" aria-label="قناة الواتساب">
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.35-1.4a9.8 9.8 0 004.69 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.47 2 12.04 2zm5.76 14.06c-.24.68-1.4 1.3-1.94 1.36-.5.05-.96.07-1.5-.1a13.6 13.6 0 01-4.2-2.72 11.3 11.3 0 01-2.3-3.4c-.24-.6-.3-1.16-.16-1.7.13-.5.6-1.1.86-1.32.24-.22.5-.26.68-.26l.5.01c.16 0 .38-.06.58.44l.8 1.94c.07.16.11.34.02.53-.1.2-.44.62-.62.83-.1.12-.24.24-.1.5.14.26.6 1 1.28 1.6.86.8 1.6 1.06 1.84 1.18.24.12.38.1.52-.06.14-.16.6-.7.76-.94.16-.24.32-.2.54-.12l1.9.9c.24.12.4.18.46.28.06.1.06.6-.18 1.28z"/></svg>
+        </a>
+        <button class="ilm-install" id="ilmInstall" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 18.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>تثبيت التطبيق</span>
+        </button>
+      </div>
+      <p class="ilm-note" id="ilmNote" hidden>مشاركة ← إضافة إلى الشاشة الرئيسية</p>
     </div>
 
     <div class="wheel-screen" id="wheelScreen" hidden>
@@ -144,6 +203,12 @@
       </div>
       <button id="spinBtn" class="btn btn-go spin-btn" type="button">أدِر العجلة</button>
       <button id="backBtn" class="btn-ghost" type="button">العودة إلى الاختيار</button>
+    </div>
+
+    <div class="wheel-screen" id="lettersScreen" hidden>
+      <p class="letter-note" id="letterNote" hidden>لا توجد بطاقة تبدأ بهذا الحرف في الكتب المختارة<button id="letterAgain" type="button">اختر حرفًا آخر</button></p>
+      <div class="letters-grid" id="lettersGrid"></div>
+      <button id="lettersBack" class="btn-ghost" type="button">العودة إلى الاختيار</button>
     </div>
 
     </div>
@@ -180,12 +245,27 @@
 <div id="studio" class="studio" hidden aria-label="الاستوديو — كل البطاقات كصور">
   <div class="studio-bar">
     <button id="studioBack" class="studio-back" type="button">رجوع</button>
-    <span class="studio-title">الاستوديو</span>
+    <span class="studio-title">كل البطاقات</span>
     <span class="studio-count" id="studioCount">—</span>
   </div>
   <div class="studio-scroll" id="studioScroll"></div>
 </div>
 
+ <div id="games" class="games" hidden aria-label="فاصل تنشيطي">
+  <div class="games-bar">
+    <button id="gamesBack" class="studio-back" type="button">رجوع</button>
+    <span class="studio-title">فاصل تنشيطي</span>
+  </div>
+  <div class="games-body">
+    <div class="gswitch" role="tablist">
+      <button id="gameXo" class="gsw on" type="button" role="tab" aria-selected="true">إكس-أو</button>
+      <button id="gameFour" class="gsw" type="button" role="tab" aria-selected="false">أربعة في خط</button>
+    </div>
+    <p class="games-status" id="gamesStatus">دور اللاعب ١</p>
+    <div class="gboard g-xo" id="gamesBoard"></div>
+    <button id="gamesReset" class="btn btn-go games-reset" type="button">إعادة اللعب</button>
+  </div>
+</div>
 <div id="studioView" class="sview" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" hidden>
   <div class="sview-back" id="studioViewBack"></div>
   <div class="sview-wrap">
@@ -209,5 +289,6 @@
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
 <script src="assets/js/app.js"></script>
+<script src="assets/js/ilm.js"></script>
 </body>
 </html>
