@@ -851,3 +851,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wheel-screen[hidden]{display:none}
 body.lock{overflow:hidden}
 body.letters-open{overflow:hidden}
+
+/* GCELEBRATE: احتفال الفوز — كونفيتي بصري فقط، بدون أي صوت/موسيقى */
+.games-body{position:relative}
+.gcelebrate{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:80}
+.gcelebrate i{position:absolute;top:-18px;border-radius:2px;opacity:.95;animation-name:gfall;animation-timing-function:cubic-bezier(.25,.6,.35,1);animation-iteration-count:1;animation-fill-mode:forwards}
+@keyframes gfall{
+  0%{transform:translateY(-20px) rotate(0deg);opacity:0}
+  12%{opacity:1}
+  100%{transform:translateY(115%) rotate(540deg);opacity:0}
+}
+.games-status.done{color:#1E5B3A;font-weight:900;animation:gpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gpop{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.gcelebrate i{animation-duration:.01s}}
