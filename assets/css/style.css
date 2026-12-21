@@ -864,3 +864,16 @@ body.letters-open{overflow:hidden}
 .games-status.done{color:#1E5B3A;font-weight:900;animation:gpop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes gpop{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.gcelebrate i{animation-duration:.01s}}
+
+/* ===== قسم «الثبات والانتكاسة»: لونه الخاص ===== */
+.choice-thabit{--accent:#6C4BA6}
+.choice-thabit .thabit-ico{width:44px;height:44px;color:#6C4BA6;display:block}
+.choice-thabit .choice-title{color:#4B2F79}
+.choice-thabit:hover{background:#F6F1FF}
+.wheel-sec{flex:0 0 auto;margin:0 0 6px;text-align:center;font:800 20px/1.4 Almarai,Tajawal,sans-serif;color:#4B2F79}
+body.thabit-mode .wheel-screen{background:#F7F3FF}
+body.thabit-mode .spin-btn{background:#6C4BA6;border-color:#6C4BA6}
+body.thabit-mode .btn-ghost{color:#4B2F79;border-color:#C9B8E8}
+
+/* زر «أدِر العجلة» كان بيتمدد لملء الشاشة (flex-grow) فيبان كتلة كبيرة — تثبيت ارتفاعه */
+.wheel-screen .spin-btn{flex:0 0 auto}
