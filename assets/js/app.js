@@ -904,11 +904,25 @@
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
 
+  /* البطاقة كانت بتفتح *وراء* شاشة الحروف فمتبانش — بنخفي الشاشة وقتها ونرجّعها لما البطاقة تقفل. */
+  var letterCardOpen = false;
+  if (stage && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      if (stage.hidden && letterCardOpen) {
+        letterCardOpen = false;
+        if (lettersEl) lettersEl.hidden = false;
+      }
+    }).observe(stage, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
   /* البطاقة تفتح فوق شاشة الحروف، فالرجوع منها يرجّع للاختيار */
   function showLetterCard(d) {
     if (d && typeof d.id === 'number') lastLetterId = d.id;
     var token = ++openToken;
     lastPos = 0;
+    letterCardOpen = true;
+    /* البطاقة كانت بتترسم جوه حاوية الصفحة فمتغطيش الشاشة — بننقلها لجسم الصفحة نفسه. */
+    if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
     if (stage.hidden) navPush();
     stage.hidden = false;
     actions.hidden = true;
@@ -1082,11 +1096,11 @@
     + '-الأصدقاء والجيران في اللقاءات\n'
     + '-الموظفين والزملاء في العمل\n'
     + '-الأصحاب والشباب في الطلعات\n'
-    + '- المعلمين والمعلمات في المدارس\n'
-    + '- المربين والمرشدين في الحلقات\n'
+    + '-المعلمين والمعلمات في المدارس\n'
+    + '-المربين والمرشدين في الحلقات\n'
     + 'شارك بالنشر واحتسب عظيم الأجر';
-  var SHARE_URL_LINE = 'https://daqiqatayn.pages.dev/';
-  var SHARE_TEXT = SHARE_BODY + '\n' + SHARE_URL_LINE;
+  var SHARE_URL_LINE = ' https://daqiqatayn.pages.dev';
+  var SHARE_TEXT = SHARE_BODY + '\n\n' + SHARE_URL_LINE;
   var shareSiteBtn = $('shareSiteBtn');
 
   function legacyCopy(t) {
