@@ -865,15 +865,35 @@ body.letters-open{overflow:hidden}
 @keyframes gpop{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.gcelebrate i{animation-duration:.01s}}
 
-/* ===== قسم «الثبات والانتكاسة»: لونه الخاص ===== */
-.choice-thabit{--accent:#6C4BA6}
-.choice-thabit .thabit-ico{width:44px;height:44px;color:#6C4BA6;display:block}
-.choice-thabit .choice-title{color:#4B2F79}
-.choice-thabit:hover{background:#F6F1FF}
-.wheel-sec{flex:0 0 auto;margin:0 0 6px;text-align:center;font:800 20px/1.4 Almarai,Tajawal,sans-serif;color:#4B2F79}
-body.thabit-mode .wheel-screen{background:#F7F3FF}
-body.thabit-mode .spin-btn{background:#6C4BA6;border-color:#6C4BA6}
-body.thabit-mode .btn-ghost{color:#4B2F79;border-color:#C9B8E8}
 
 /* زر «أدِر العجلة» كان بيتمدد لملء الشاشة (flex-grow) فيبان كتلة كبيرة — تثبيت ارتفاعه */
 .wheel-screen .spin-btn{flex:0 0 auto}
+
+/* ===== احتفال الفوز: شريط اسم الفايز ===== */
+.gwin-badge{
+  position:fixed;left:50%;bottom:9%;transform:translate(-50%,50%) scale(.6);
+  z-index:81;pointer-events:none;
+  padding:12px 22px;border-radius:999px;
+  font:800 20px/1.2 Almarai,Tajawal,sans-serif;color:#FFFDF7;
+  background:linear-gradient(135deg,#1E5B3A,#2E7D52);
+  border:2px solid #E4C77B;
+  box-shadow:0 10px 26px rgba(11,58,108,.28),0 0 0 6px rgba(228,199,123,.22);
+  animation:gwinIn .5s cubic-bezier(.18,1.4,.4,1) forwards;
+  white-space:nowrap;
+}
+.gwin-badge.out{animation:gwinOut .4s ease forwards}
+@keyframes gwinIn{to{transform:translate(-50%,50%) scale(1)}}
+@keyframes gwinOut{to{transform:translate(-50%,50%) scale(.92);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gwin-badge{animation:none;transform:translate(-50%,50%) scale(1)}}
+
+/* ===== لكل كتاب لونه الخاص في «اختر الكتب» ===== */
+.bk{position:relative;overflow:hidden}
+.bk::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--bk,#1E5B3A);opacity:.9}
+.bk.on::before{opacity:1;width:7px}
+.bk-box{border-color:var(--bk,#CBB98F)}
+.bk.on .bk-box{background:var(--bk,#1E5B3A);border-color:var(--bk,#1E5B3A)}
+
+/* قائمة الكتب: ما تتضغطش لما الكتب تزيد (كانت العناوين بتتقص) */
+.sheet-list .bk{flex:0 0 auto}
+.sheet-list .bk-text{flex:1 1 auto}
+.bk-title{white-space:normal}
