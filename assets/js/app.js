@@ -117,7 +117,8 @@
 
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
-    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
+    var books = sourceBook !== null ? String(sourceBook)
+      : (selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(','));
     var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
@@ -545,16 +546,16 @@
   /* ---------- تخصيص: اختيار الكتب ---------- */
   function openSheet() {
     sheet.hidden = false;
-    secBtn.setAttribute('aria-expanded', 'true');
+    if (secBtn) secBtn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('lock');
     renderBooks();
   }
   function closeSheet() {
     sheet.hidden = true;
-    secBtn.setAttribute('aria-expanded', 'false');
+    if (secBtn) secBtn.setAttribute('aria-expanded', 'false');
     if (stage.hidden) document.body.classList.remove('lock');
   }
-  secBtn.addEventListener('click', openSheet);
+  if (secBtn) secBtn.addEventListener('click', openSheet);
   sheetBack.addEventListener('click', closeSheet);
 
   function selectedTotal() {
@@ -638,12 +639,13 @@
     if (!selected.length) { toast('اختر كتابًا واحدًا على الأقل'); return; }
     total = selectedTotal();
     countEl.textContent = ar(total) + ' فائدة';
-    secLabel.textContent = selectionLabel();
-    secLabel.title = secLabel.textContent;
+    if (secLabel) { secLabel.textContent = selectionLabel(); secLabel.title = secLabel.textContent; }
     syncBooksDesc();
     closeSheet();
+    var next = afterSheet; afterSheet = null;
     resetSeen();
     buildDeck();
+    if (next) { next(); return; }
     if (!startEl.hidden) pickWheelNumbers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('النتيجة من ' + (selected.length >= meta.books.length ? 'جميع الكتب' : booksWord(selected.length)) + ' · ' + ar(total) + ' فائدة', 2600);
@@ -719,7 +721,7 @@
   var wheelRot = 0;
   var spinning = false;
 
-  function poolSize() { return total; }
+  function poolSize() { return (sourceBook !== null && meta) ? meta.books[sourceBook].count : total; }
 
   function pickWheelNumbers() {
     if (!meta) return;
@@ -844,7 +846,68 @@
     }, 4400);
   }
 
-  optWheel.addEventListener('click', function () { sfxTap(); navPush(); openWheel(); });
+  /* اختيار الكتب بيظهر لما المستخدم يدوس «أدِر العجلة»: كل الكتب مختارة، ويشيل اللي مش عايزه.
+     openBookChooser(after) هو المدخل الوحيد — أي مدخل تاني في المستقبل ينادي عليه. */
+  var afterSheet = null;
+  /* ---------- خطوة اختيار كتاب الفأل: الفائدة تُسحب من كتاب واحد فقط ---------- */
+  var sourceBook = null;
+  var srcBookEl = document.getElementById('srcBook');
+  var srcBookList = document.getElementById('srcBookList');
+  var srcBookCancel = document.getElementById('srcBookCancel');
+  var srcBookBack = document.getElementById('srcBookBack');
+  var afterSource = null;
+
+  function closeSrcBook() {
+    if (!srcBookEl) return;
+    srcBookEl.hidden = true;
+    if (stage.hidden && sheet.hidden) document.body.classList.remove('lock');
+  }
+  function openSourcePicker(after) {
+    if (!srcBookEl || !meta) return;
+    afterSource = typeof after === 'function' ? after : null;
+    var html = '';
+    for (var i = 0; i < selected.length; i++) {
+      var b = meta.books[selected[i]];
+      if (!b) continue;
+      html += '<button type="button" class="bk src-pick" data-book="' + selected[i] + '" style="--bk:' + (b.c || '#1E5B3A') + '">' +
+        '<span class="bk-box" aria-hidden="true"></span>' +
+        '<span class="bk-text"><span class="bk-title">' + esc(b.title) + '</span>' +
+        '<span class="bk-meta">' + ar(b.count) + ' فائدة</span></span></button>';
+    }
+    srcBookList.innerHTML = html;
+    srcBookEl.hidden = false;
+    document.body.classList.add('lock');
+  }
+  if (srcBookList) srcBookList.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.src-pick') : null;
+    if (!b) return;
+    var idx = parseInt(b.getAttribute('data-book'), 10);
+    if (isNaN(idx)) return;
+    sfxTap();
+    sourceBook = idx;
+    total = meta.books[idx].count;
+    closeSrcBook();
+    var next = afterSource; afterSource = null;
+    if (next) next();
+  });
+  if (srcBookCancel) srcBookCancel.addEventListener('click', function () { sfxTap(); closeSrcBook(); });
+  if (srcBookBack) srcBookBack.addEventListener('click', function () { closeSrcBook(); });
+
+  function selectAllBooks() {
+    if (!meta) return;
+    selected = meta.books.map(function (_, i) { return i; });
+    total = selectedTotal();
+  }
+  function openBookChooser(after) {
+    afterSheet = typeof after === 'function' ? after : null;
+    selectAllBooks();
+    renderBooks();
+    openSheet();
+  }
+  optWheel.addEventListener('click', function () {
+    sfxTap(); navPush();
+    openBookChooser(function () { openSourcePicker(function () { openWheel(); }); });
+  });
   optGrid.addEventListener('click', function () {
     sfxTap();
     navPush();
@@ -853,6 +916,60 @@
   });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
+  /* ---------- الوضع المظلم ---------- */
+  var themeBtn = document.getElementById('themeBtn');
+  function themeIsDark() { return document.documentElement.classList.contains('dark'); }
+  function setTheme(dark, remember) {
+    document.documentElement.classList.toggle('dark', !!dark);
+    if (themeBtn) themeBtn.setAttribute('aria-label', dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع المظلم');
+    if (remember) { try { localStorage.setItem('dq-theme', dark ? 'dark' : 'light'); } catch (e) {} }
+  }
+  if (themeBtn) {
+    setTheme(themeIsDark(), false);
+    themeBtn.addEventListener('click', function () { sfxTap(); setTheme(!themeIsDark(), true); });
+  }
+
+  /* ---------- بانر تثبيت التطبيق (٣ مرات كحد أقصى) ---------- */
+  var installBar = document.getElementById('installBar');
+  var installNow = document.getElementById('installNow');
+  var installLater = document.getElementById('installLater');
+  var installClose = document.getElementById('installClose');
+  var installPrompt = null, installShown = false;
+
+  function installCount() { try { return parseInt(localStorage.getItem('dq-install-shows') || '0', 10) || 0; } catch (e) { return 3; } }
+  function installBump() { try { localStorage.setItem('dq-install-shows', String(installCount() + 1)); } catch (e) {} }
+  function installHide() { if (installBar) installBar.hidden = true; }
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function maybeShowInstall() {
+    if (!installBar || installShown) return;
+    if (isStandalone()) return;
+    if (installCount() >= 3) return;
+    if (!installPrompt && !isIOS()) return;
+    installShown = true;
+    installBump();
+    setTimeout(function () { installBar.hidden = false; }, 1400);
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); installPrompt = e; maybeShowInstall();
+  });
+  window.addEventListener('appinstalled', function () {
+    installHide();
+    try { localStorage.setItem('dq-install-shows', '3'); } catch (e) {}
+  });
+  if (installNow) installNow.addEventListener('click', function () {
+    sfxTap();
+    if (installPrompt) { installPrompt.prompt(); if (installPrompt.userChoice) installPrompt.userChoice.then(function () { installPrompt = null; installHide(); }); return; }
+    var note = document.getElementById('ilmNote');
+    if (note) { note.hidden = false; }
+    installHide();
+  });
+  if (installLater) installLater.addEventListener('click', function () { sfxTap(); installHide(); });
+  if (installClose) installClose.addEventListener('click', function () { sfxTap(); installHide(); });
+  setTimeout(maybeShowInstall, 2200);
+
 
   /* ---------- شاشة «اختر حرفًا»: بطاقة يبدأ جوابها بالحرف المختار ---------- */
   var LETTERS = ['أ','ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
@@ -1532,8 +1649,7 @@
       selected = m.books.map(function (_, i) { return i; });   // افتراضيًا كل الكتب
       total = m.total;
       countEl.textContent = ar(total) + ' فائدة';
-      secLabel.textContent = selectionLabel();
-      secLabel.title = secLabel.textContent;
+      if (secLabel) { secLabel.textContent = selectionLabel(); secLabel.title = secLabel.textContent; }
       syncBooksDesc();
       renderBooks();
       buildDeck();
