@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  window.__DQ_BUILD = '13';   /* رقم النسخة: يظهر في التصحيح ويُستخدم لمقارنة الملفات */
+
   var AR = '٠١٢٣٤٥٦٧٨٩';
   var COLORS = ['#0B3A6C', '#0F7A4A', '#B82828', '#A9761B', '#2D7FB8', '#7A3E8F', '#B5541F', '#0E6B6B', '#8A2F4E', '#3B5A1F'];
   var SITE = 'https://daqiqatayn.pages.dev';
@@ -586,8 +588,17 @@
   }
   function saveSel(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} }
 
+  /* لو الميتا لسه ما وصلتش: نفتح الورقة أول ما توصل، بدل ضغطة تروح على الفاضي */
+  var pendingSheet = null;
+
   function openSheet(mode) {
-    if (!meta) return;
+    if (!meta) {
+      pendingSheet = mode === 'studio' ? 'studio' : 'home';
+      toast('جارٍ تحميل الكتب…', 2000);
+      try { if (!booting) boot(); } catch (e) {}
+      return;
+    }
+    if (!sheet.hidden) return;
     try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     sheetMode = mode === 'studio' ? 'studio' : 'home';
     draft = (sheetMode === 'studio' ? studioSel : selected).slice();
@@ -619,12 +630,12 @@
     return ar(n) + ' كتابًا';
   }
 
-  /* وصف كارت «اختر الكتب» يعرض الاختيار الحالي وعدد بطاقاته */
+  /* سطر كارت «اختر الكتب» ثابت: (الكتب العامة وكتب المواسم).
+     عدد الفوائد المختارة يظهر جوه الورقة على زرار الحفظ، مش على الكارت. */
+  var BOOKS_DESC = '(الكتب العامة وكتب المواسم)';
   function syncBooksDesc() {
     var el = document.getElementById('choiceBooksDesc');
-    if (!el || !meta) return;
-    if (isAll(selected)) { el.textContent = 'جميع الكتب · ' + ar(meta.total) + ' فائدة'; return; }
-    el.textContent = selectionLabel() + ' · ' + ar(countOf(selected)) + ' فائدة';
+    if (el) el.textContent = BOOKS_DESC;
   }
 
   function selectionLabel() {
@@ -965,12 +976,16 @@
     hideStart();
     try { window.scrollTo(0, 0); } catch (e) {}
   });
-  var optBooks = $('optBooks');
-  if (optBooks) optBooks.addEventListener('click', function () { sfxTap(); openSheet('home'); });
-  var optStudio = $('optStudio');
-  if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
-  var studioCustomBtn = $('studioCustom');
-  if (studioCustomBtn) studioCustomBtn.addEventListener('click', function () { sfxTap(); openSheet('studio'); });
+  /* أزرار الشاشة الرئيسية: مستمِع واحد على الصفحة كلها (event delegation)،
+     فيشتغل الزر حتى لو اتغيّر ترتيب العناصر أو اتبدّل جزء من الماركب.
+     «اختر الكتب» و«تخصيص» بيفتحوا نفس الورقة، والأخيرة على وضع الاستوديو. */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#optBooks')) { sfxTap(); openSheet('home'); return; }
+    if (t.closest('#studioCustom')) { sfxTap(); openSheet('studio'); return; }
+    if (t.closest('#optStudio')) { sfxTap(); navPush(); openStudio(); return; }
+  });
   /* ---------- الوضع المظلم ---------- */
   var themeBtn = document.getElementById('themeBtn');
   function themeIsDark() { return document.documentElement.classList.contains('dark'); }
@@ -1828,7 +1843,11 @@
       syncBooksDesc();
       renderBooks();
       buildDeck();
-      whenReady().then(function () { booting = false; showStart(); });
+      whenReady().then(function () {
+        booting = false;
+        showStart();
+        if (pendingSheet) { var m = pendingSheet; pendingSheet = null; openSheet(m); }
+      });
     }).catch(function () {
       booting = false;
       showBootError();
@@ -1839,4 +1858,51 @@
   try { history.pushState({ dq: 'home' }, ''); } catch (e) {}
 
   boot();
+
+  /* ---------- تحديث فوري للنسخة الجديدة ----------
+     نسخة جديدة من sw.js تاخد مكانها على طول (skipWaiting)،
+     والصفحة تعيد تحميل نفسها مرة واحدة بعد ما تتسلّم عشان ما تفضلش
+     نسخة قديمة من app.js شغالة مع صفحة جديدة. */
+  var hadController = false;
+  try { hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (e) {}
+
+  function swSkipWaiting(reg) {
+    try { reg.update(); } catch (e) {}
+    if (reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+    reg.addEventListener('updatefound', function () {
+      var w = reg.installing;
+      if (!w) return;
+      w.addEventListener('statechange', function () {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) {
+          try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+        }
+      });
+    });
+  }
+
+  if ('serviceWorker' in navigator) {
+    try {
+      navigator.serviceWorker.register('/sw.js').then(function (reg) {
+        swSkipWaiting(reg);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
+        });
+      }).catch(function () {});
+    } catch (e) {}
+
+    try {
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        var last = 0;
+        try { last = parseInt(sessionStorage.getItem('dq-sw-reload') || '0', 10) || 0; } catch (e) {}
+        if (Date.now() - last < 20000) return;
+        try { sessionStorage.setItem('dq-sw-reload', String(Date.now())); } catch (e) {}
+        location.reload();
+      });
+    } catch (e) {}
+  }
+
+  /* علامة إن الملف ده اشتغل فعلًا: حارس التحديث في index.html بيعتمد عليها */
+  window.__dqReady = true;
+  try { sessionStorage.removeItem('dq-heal'); } catch (e) {}
 })();
