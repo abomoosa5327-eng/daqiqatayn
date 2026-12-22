@@ -1,0 +1,29 @@
+/* دقيقتين — بطاقة الإشعارات الاختيارية */
+/* ---------- بطاقة الإشعارات الاختيارية ---------- */
+.notif-card{
+  width:100%;margin:0 0 clamp(6px,1.2svh,10px);padding:clamp(7px,1.2svh,10px) clamp(9px,2.4vw,13px);
+  border-radius:15px;background:linear-gradient(165deg,#FFFDF8 0%,#F3F7EF 100%);
+  border:1.5px solid rgba(15,122,74,.42);box-shadow:0 4px 12px rgba(11,58,108,.07);
+  text-align:right;
+}
+html.dark .notif-card{background:linear-gradient(165deg,#1B2029 0%,#16241D 100%);border-color:rgba(120,200,160,.32)}
+.notif-row{display:flex;align-items:center;gap:9px}
+.notif-ico{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+  background:rgba(15,122,74,.10);color:var(--green-deep)}
+.notif-ico svg{width:17px;height:17px;display:block}
+html.dark .notif-ico{background:rgba(120,200,160,.14);color:#9BD8B6}
+.notif-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.notif-txt b{font-family:var(--f-ui);font-weight:800;font-size:calc(clamp(12px,1.7svh,14px) * var(--ls,1));color:var(--ink)}
+.notif-txt span{font-family:var(--f-ui);font-weight:500;font-size:calc(clamp(10.5px,1.42svh,12px) * var(--ls,1));color:var(--ink-soft);line-height:1.5}
+html.dark .notif-txt b{color:#EDE7D6}
+html.dark .notif-txt span{color:#A8A2B4}
+.notif-btn{
+  flex:0 0 auto;padding:6px 14px;border-radius:999px;border:1px solid rgba(15,122,74,.5);
+  background:linear-gradient(160deg,#12864F 0%,#0A5A36 100%);color:#F6E3B4;
+  font-family:var(--f-ui);font-weight:800;font-size:calc(clamp(11px,1.5svh,13px) * var(--ls,1));
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
+}
+.notif-btn:disabled{opacity:.65}
+.notif-fine{margin:5px 0 0;font-family:var(--f-ui);font-weight:500;
+  font-size:calc(clamp(9.5px,1.26svh,11px) * var(--ls,1));color:var(--ink-soft);line-height:1.55}
+html.dark .notif-fine{color:#8F899B}
