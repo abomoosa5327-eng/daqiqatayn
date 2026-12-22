@@ -37,13 +37,13 @@
       desc.textContent = 'تصلك فائدة قصيرة كل ست ساعات تقريبًا، ولا شيء غيرها.';
       btn.textContent = 'إيقاف';
       btn.setAttribute('data-on', '1');
-      fine.textContent = 'يمكنك إيقاف الإشعارات في أي وقت من هنا أو من إعدادات المتصفح.';
+      fine.textContent = 'إشعارات «دقيقتين» تصلك بين حين وآخر، ولك أن توقفها متى شئت.';
     } else {
       title.textContent = 'فعّل الإشعارات';
       desc.textContent = 'فائدة قصيرة تصلك كل ست ساعات تقريبًا، ولا شيء غيرها.';
       btn.textContent = 'تفعيل';
       btn.setAttribute('data-on', '0');
-      fine.textContent = 'الإشعارات اختيارية، ولا تُطلب إلا بضغطك على الزر، ويمكن إيقافها في أي وقت.';
+      fine.textContent = 'فعّل الإشعارات ليصلك من هذا الموقع فائدة قصيرة بين حين وآخر، تذكّرك بما ينفعك في دقيقتين.';
     }
     btn.disabled = false;
   }
