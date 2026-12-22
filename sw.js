@@ -1,6 +1,6 @@
 /* service worker: يخلي الموقع يفتح أوفلاين، ويجيب أي تحديث من الشبكة أول ما تكون فيه شبكة.
    البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا. */
-var CACHE = 'dq-v7';
+var CACHE = 'dq-v8';
 var SHELL = [
   '/', '/index.html',
   '/assets/css/style.css', '/assets/css/fonts.css',
@@ -61,4 +61,36 @@ self.addEventListener('fetch', function (e) {
         });
       })
   );
+});
+
+/* ---------- إشعارات الويب: استقبال الفائدة القصيرة ---------- */
+self.addEventListener('push', function (event) {
+  var data = { title: 'دقيقتين', body: '', url: '/' };
+  try { if (event.data) data = Object.assign(data, event.data.json()); } catch (e) {
+    try { data.body = event.data ? event.data.text() : ''; } catch (e2) {}
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'دقيقتين', {
+    body: data.body || '',
+    icon: '/assets/img/logo-192.png',
+    badge: '/assets/img/favicon.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: 'dq-benefit',
+    data: { url: data.url || '/' }
+  }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.location.origin) === 0) {
+        list[i].focus();
+        if (list[i].navigate) { try { list[i].navigate(url); } catch (e) {} }
+        return;
+      }
+    }
+    return clients.openWindow(url);
+  }));
 });
