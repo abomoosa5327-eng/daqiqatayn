@@ -206,6 +206,7 @@
      والرجوع بيرجّع للشاشة الرئيسية. والرجوع في الشاشة الرئيسية نفسها ما يخرجش من الموقع:
      بنضيف مدخل جديد مكان اللي اترجع عنه، فالصفحة تفضل زي ما هي. */
   function navPush() {
+    saveScroll();
     navDepth++;
     try { history.pushState({ dq: 1 }, ''); } catch (e) {}
   }
@@ -220,6 +221,7 @@
 
   /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
   function goHomeView() {
+    restoreScroll();
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
     if (!studioEl.hidden) closeStudio(true);
@@ -544,6 +546,12 @@
   });
 
   /* ---------- تخصيص: اختيار الكتب ---------- */
+  var savedScroll = 0;
+  function saveScroll() { try { savedScroll = window.scrollY || window.pageYOffset || 0; } catch (e) { savedScroll = 0; } }
+  function restoreScroll() {
+    try { window.scrollTo(0, savedScroll); } catch (e) {}
+    setTimeout(function () { try { window.scrollTo(0, savedScroll); } catch (e) {} }, 60);
+  }
   function openSheet() {
     sheet.hidden = false;
     if (secBtn) secBtn.setAttribute('aria-expanded', 'true');
@@ -647,7 +655,6 @@
     buildDeck();
     if (next) { next(); return; }
     if (!startEl.hidden) pickWheelNumbers();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('النتيجة من ' + (selected.length >= meta.books.length ? 'جميع الكتب' : booksWord(selected.length)) + ' · ' + ar(total) + ' فائدة', 2600);
   }
   var sheetApplyBtn = $('sheetApply');
@@ -813,6 +820,7 @@
   }
 
   function openWheel() {
+    try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     if (landingTop) landingTop.hidden = true;
     choicesEl.hidden = true;
     wheelScreen.hidden = false;
@@ -910,13 +918,17 @@
   }
   optWheel.addEventListener('click', function () {
     sfxTap(); navPush();
-    openBookChooser(function () { openSourcePicker(function () { openWheel(); }); });
+    openBookChooser(function () { sourceBook = null; openWheel(); });
   });
   optGrid.addEventListener('click', function () {
     sfxTap();
     navPush();
-    if (pageEl) pageEl.hidden = false;
-    hideStart();
+    openBookChooser(function () {
+      sourceBook = null;
+      if (pageEl) pageEl.hidden = false;
+      hideStart();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    });
   });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
@@ -1002,6 +1014,7 @@
   }
 
   function openLetters() {
+    try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     buildLetters();
     lettersBusy = false;
     if (letterNote) letterNote.hidden = true;
@@ -1134,8 +1147,18 @@
     gamesBoard.innerHTML = html;
     if (gamesStatus) {
       gamesStatus.textContent = G.over === 'draw' ? 'تعادل' : G.over ? ('فاز ' + (G.over === 1 ? 'اللاعب الأول' : 'اللاعب الثاني')) : ('دور اللاعب ' + ar(G.turn));
-      gamesStatus.className = 'games-status' + (G.over ? ' done' : '');
+      gamesStatus.className = 'games-status' + (G.over ? ' done' : '') + ' turn' + (G.over === 2 ? 2 : G.over === 1 ? 1 : G.turn);
     }
+    /* لون الشاشة بيتغيّر مع دور اللاعب */
+    var gEl = document.getElementById('games');
+    if (gEl) {
+      gEl.classList.toggle('turn1', !G.over && G.turn === 1);
+      gEl.classList.toggle('turn2', !G.over && G.turn === 2);
+      gEl.classList.toggle('won1', G.over === 1);
+      gEl.classList.toggle('won2', G.over === 2);
+      gEl.classList.toggle('draw', G.over === 'draw');
+    }
+    if (G.over === 'draw' && lastOver !== 'draw') sfxDraw();
     /* احتفال عند الفوز: كونفيتي بصري فقط (بدون موسيقى) + اسم الفايز */
     if (G.over && G.over !== 'draw') {
       if (lastOver !== G.over) celebrateWin();
@@ -1156,6 +1179,15 @@
     }
     /* رشّة بريق خفيفة في النهاية */
     for (var j = 0; j < 5; j++) tone(1568 + j * 180, t + 0.42 + j * 0.045, 0.22, 0.014, 'sine');
+  }
+
+
+  /* صوت التعادل: نغمتان متساويتان هاديتان (مؤثر صوتي، مش موسيقى) */
+  function sfxDraw() {
+    var a = audioCtx(); if (!a) return; resumeAudio();
+    var t = a.currentTime + 0.02;
+    tone(523.25, t, 0.28, 0.05, 'sine');
+    tone(523.25, t + 0.26, 0.34, 0.045, 'sine');
   }
 
   function celebrateWin() {
@@ -1218,6 +1250,7 @@
   }
 
   function openGames() {
+    try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     if (!gamesEl) return;
     gamesEl.hidden = false;
     document.body.classList.add('lock');
@@ -1366,6 +1399,7 @@
   }
 
   function openStudio() {
+    try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     if (!meta) return;
     studioEl.hidden = false;
     document.body.classList.add('lock');
