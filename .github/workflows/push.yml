@@ -1,0 +1,25 @@
+name: Push short benefit
+
+# يدوي الآن فقط. عند النشر تُضاف جدولة:  - cron: '0 */6 * * *'
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the site to send one short benefit
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=daqiqatayn" | jq -r .value)
+          echo "oidc token length: ${#TOKEN}"
+          CODE=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST \
+            https://daqiqatayn.pages.dev/api/push?action=send \
+            -H "Authorization: Bearer ${TOKEN}")
+          echo "http status: ${CODE}"
+          cat /tmp/out.json
