@@ -1,10 +1,10 @@
 /* service worker: يخلي الموقع يفتح أوفلاين، ويجيب أي تحديث من الشبكة أول ما تكون فيه شبكة.
    البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا. */
-var CACHE = 'dq-v8';
+var CACHE = 'dq-v9';
 var SHELL = [
   '/', '/index.html',
-  '/assets/css/style.css', '/assets/css/fonts.css',
-  '/assets/js/app.js', '/assets/js/ilm.js',
+  '/assets/css/style.css', '/assets/css/fonts.css', '/assets/css/notif.css',
+  '/assets/js/app.js', '/assets/js/ilm.js', '/assets/js/notif.js',
   '/assets/img/logo.webp', '/assets/img/favicon.png', '/assets/img/qr.png',
   '/assets/site.webmanifest'
 ];
@@ -60,5 +60,36 @@ self.addEventListener('fetch', function (e) {
           return Response.error();
         });
       })
+  );
+});
+
+/* ---------- إشعارات الويب: استقبال الدفع وعرض الإشعار ---------- */
+self.addEventListener('push', function (e) {
+  var data = { title: 'دقيقتين', body: 'فائدة جديدة في دقيقتين', url: '/' };
+  try { if (e.data) data = Object.assign(data, e.data.json()); } catch (err) {
+    try { if (e.data) data.body = e.data.text(); } catch (err2) {}
+  }
+  e.waitUntil(self.registration.showNotification(data.title || 'دقيقتين', {
+    body: data.body || '',
+    icon: '/assets/img/logo-192.png',
+    badge: '/assets/img/logo-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: 'dq-faida',
+    renotify: false,
+    data: { url: data.url || '/' }
+  }));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var target = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].url.indexOf(self.location.origin) === 0) { list[i].focus(); return; }
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });
