@@ -117,8 +117,7 @@
 
   /* ---------- جلب بطاقة من السيرفر ---------- */
   function fetchCard(pos) {
-    var books = sourceBook !== null ? String(sourceBook)
-      : (selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(','));
+    var books = sourceBook !== null ? String(sourceBook) : booksParam();
     var q = '?pos=' + pos + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
@@ -552,10 +551,54 @@
     try { window.scrollTo(0, savedScroll); } catch (e) {}
     setTimeout(function () { try { window.scrollTo(0, savedScroll); } catch (e) {} }, 60);
   }
-  function openSheet() {
+  /* مجموعتان محفوظتان على جهاز المستخدم ومستقلتان:
+     dq-books        → «اختر رقم» و«أدر العجلة» و«اختر حرفًا»
+     dq-books-studio → البطاقات الظاهرة في «كل البطاقات»
+     أول زيارة قبل أي حفظ = كل الكتب. */
+  var SEL_KEY = 'dq-books', STUDIO_KEY = 'dq-books-studio';
+  var studioSel = [];
+  var sheetMode = 'home';
+  var draft = [];
+
+  function allBooks() { return meta ? meta.books.map(function (_, i) { return i; }) : []; }
+  function isAll(list) { return !!meta && list.length >= meta.books.length; }
+  function countOf(list) {
+    if (!meta) return 0;
+    var n = 0;
+    for (var i = 0; i < list.length; i++) { var b = meta.books[list[i]]; if (b) n += b.count; }
+    return n;
+  }
+  function loadSel(key) {
+    var all = allBooks();
+    var raw = null;
+    try { raw = localStorage.getItem(key); } catch (e) { return all; }
+    if (!raw) return all;
+    var arr;
+    try { arr = JSON.parse(raw); } catch (e) { return all; }
+    if (!Array.isArray(arr)) return all;
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var v = arr[i];
+      if (typeof v === 'number' && v >= 0 && v < all.length && out.indexOf(v) < 0) out.push(v);
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out.length ? out : all;
+  }
+  function saveSel(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} }
+
+  function openSheet(mode) {
+    if (!meta) return;
+    try { if (typeof installHide === 'function') installHide(); } catch (e) {}
+    sheetMode = mode === 'studio' ? 'studio' : 'home';
+    draft = (sheetMode === 'studio' ? studioSel : selected).slice();
     sheet.hidden = false;
-    if (secBtn) secBtn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('lock');
+    var t = $('sheetTitle'), h = $('sheetHint'), a = $('sheetApply'), r = $('sheetReset');
+    if (t) t.textContent = 'اختر الكتب';
+    if (h) h.textContent = sheetMode === 'studio'
+      ? 'البطاقات اللي بتظهر في «كل البطاقات» من الكتب المختارة بس. الاختيار محفوظ على جهازك، ومستقل عن اختيار الصفحة الرئيسية.'
+      : 'الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.';
+    if (r) r.hidden = sheetMode !== 'studio';
     renderBooks();
   }
   function closeSheet() {
@@ -563,14 +606,10 @@
     if (secBtn) secBtn.setAttribute('aria-expanded', 'false');
     if (stage.hidden) document.body.classList.remove('lock');
   }
-  if (secBtn) secBtn.addEventListener('click', openSheet);
+  if (secBtn) secBtn.addEventListener('click', function () { openSheet('home'); });
   sheetBack.addEventListener('click', closeSheet);
 
-  function selectedTotal() {
-    var n = 0;
-    for (var i = 0; i < selected.length; i++) n += meta.books[selected[i]].count;
-    return n;
-  }
+  function selectedTotal() { return countOf(selected); }
 
   /* صيغة عدد الكتب بالعربية: كتاب واحد، كتابين، ٣ كتب… */
   function booksWord(n) {
@@ -580,24 +619,26 @@
     return ar(n) + ' كتابًا';
   }
 
-  /* وصف كارت «اختر الكتب» يعرض الاختيار الحالي (الافتراضي: جميع الكتب) */
+  /* وصف كارت «اختر الكتب» يعرض الاختيار الحالي وعدد بطاقاته */
   function syncBooksDesc() {
     var el = document.getElementById('choiceBooksDesc');
-    if (el) el.textContent = selectionLabel();
+    if (!el || !meta) return;
+    if (isAll(selected)) { el.textContent = 'جميع الكتب · ' + ar(meta.total) + ' فائدة'; return; }
+    el.textContent = selectionLabel() + ' · ' + ar(countOf(selected)) + ' فائدة';
   }
 
   function selectionLabel() {
-    if (!meta) return 'تخصيص';
-    if (selected.length >= meta.books.length) return 'جميع الكتب';
+    if (!meta) return 'جميع الكتب';
+    if (isAll(selected)) return 'جميع الكتب';
     if (selected.length === 1) return meta.books[selected[0]].title;
-    return 'تخصيص · ' + booksWord(selected.length);
+    return booksWord(selected.length);
   }
 
   function renderBooks() {
     if (!meta) return;
     var html = '';
-    meta.books.forEach(function (b, i) {
-      var on = selected.indexOf(i) >= 0;
+    for (var i = 0; i < meta.books.length; i++) {
+      var b = meta.books[i], on = draft.indexOf(i) >= 0;
       html += '<button type="button" class="bk' + (on ? ' on' : '') + '" data-book="' + i + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' +
         ' style="--bk:' + (b.c || '#1E5B3A') + '">' +
         '<span class="bk-box" aria-hidden="true"></span>' +
@@ -606,62 +647,71 @@
           '<span class="bk-meta">' + ar(b.count) + ' فائدة' + (b.meta ? ' · ' + esc(b.meta) : '') + '</span>' +
         '</span>' +
       '</button>';
-    });
+    }
     sheetList.innerHTML = html;
     var apply = $('sheetApply');
-    var n = selected.length ? selectedTotal() : 0;
+    var n = countOf(draft);
     if (apply) {
-      apply.disabled = !selected.length;
-      apply.textContent = selected.length ? 'التالي (' + ar(n) + ' فائدة)' : 'اختر كتابًا واحدًا على الأقل';
+      apply.disabled = !draft.length;
+      apply.textContent = draft.length ? ('حفظ · ' + ar(n) + ' فائدة') : 'اختر كتابًا واحدًا على الأقل';
     }
-    if (selAll) selAll.disabled = selected.length >= meta.books.length;
-    if (selNone) selNone.disabled = !selected.length;
+    if (selAll) selAll.disabled = draft.length >= meta.books.length;
+    if (selNone) selNone.disabled = !draft.length;
   }
 
-  /* «تحديد الكل» و«إلغاء تحديد الكل»: على كل عناصر التخصيص الظاهرة */
-  function selectAllBooks(on) {
+  /* «حدد الكل» و«إلغاء التحديد»: على القايمة كلها */
+  function setDraft(on) {
     if (!meta) return;
-    sfxTap();
-    selected = on ? meta.books.map(function (_, i) { return i; }) : [];
+    draft = on ? allBooks() : [];
     renderBooks();
   }
-  if (selAll) selAll.addEventListener('click', function () { selectAllBooks(true); });
-  if (selNone) selNone.addEventListener('click', function () { selectAllBooks(false); });
+  if (selAll) selAll.addEventListener('click', function () { sfxTap(); setDraft(true); });
+  if (selNone) selNone.addEventListener('click', function () { sfxTap(); setDraft(false); });
 
   sheetList.addEventListener('click', function (e) {
-    var b = e.target.closest('.bk');
+    var b = e.target && e.target.closest ? e.target.closest('.bk') : null;
     if (!b || !meta) return;
     var i = +b.getAttribute('data-book');
-    var at = selected.indexOf(i);
+    var at = draft.indexOf(i);
     if (at >= 0) {
-      if (selected.length === 1) { toast('يجب اختيار كتاب واحد على الأقل'); return; }
-      selected.splice(at, 1);
+      if (draft.length === 1) { toast('يجب اختيار كتاب واحد على الأقل'); return; }
+      draft.splice(at, 1);
     } else {
-      selected.push(i);
-      selected.sort(function (a, c) { return a - c; });
+      draft.push(i);
+      draft.sort(function (a, c) { return a - c; });
     }
+    sfxTap();
     renderBooks();
   });
 
   function applySelection() {
-    if (!selected.length) { toast('اختر كتابًا واحدًا على الأقل'); return; }
+    if (!draft.length) { toast('اختر كتابًا واحدًا على الأقل'); return; }
+    if (sheetMode === 'studio') {
+      studioSel = draft.slice();
+      saveSel(STUDIO_KEY, studioSel);
+      closeSheet();
+      loadStudio();
+      toast((isAll(studioSel) ? '«كل البطاقات» بقت على جميع الكتب' : '«كل البطاقات» بقت على ' + booksWord(studioSel.length)) + ' · ' + ar(countOf(studioSel)) + ' بطاقة', 3000);
+      return;
+    }
+    selected = draft.slice();
+    saveSel(SEL_KEY, selected);
     total = selectedTotal();
     countEl.textContent = ar(total) + ' فائدة';
     if (secLabel) { secLabel.textContent = selectionLabel(); secLabel.title = secLabel.textContent; }
     syncBooksDesc();
     closeSheet();
-    var next = afterSheet; afterSheet = null;
     resetSeen();
     buildDeck();
-    if (next) { next(); return; }
     if (!startEl.hidden) pickWheelNumbers();
-    toast('النتيجة من ' + (selected.length >= meta.books.length ? 'جميع الكتب' : booksWord(selected.length)) + ' · ' + ar(total) + ' فائدة', 2600);
+    toast('تم الحفظ · ' + selectionLabel() + ' · ' + ar(total) + ' فائدة', 2800);
   }
   var sheetApplyBtn = $('sheetApply');
   if (sheetApplyBtn) sheetApplyBtn.addEventListener('click', applySelection);
 
-  var optCustom = $('optCustom');
-  if (optCustom) optCustom.addEventListener('click', function () { sfxTap(); openSheet(); });
+  /* «كل الكتب» في ورقة الاستوديو: ترجيع سريع لكل الكتب وحفظ فوري */
+  var sheetResetBtn = $('sheetReset');
+  if (sheetResetBtn) sheetResetBtn.addEventListener('click', function () { sfxTap(); setDraft(true); applySelection(); });
 
   /* ---------- تحرير الحجوزات عند الخروج ---------- */
   window.addEventListener('pagehide', function () {
@@ -848,15 +898,14 @@
       startEl.setAttribute('data-landed', String(pos));
       sfxStop();
       setTimeout(function () {
+        /* لو المستخدم خرج من شاشة العجلة قبل ما توقف، ما نفتحش بطاقة من وراه */
+        if (wheelScreen.hidden) return;
         openPos(pos, null);
         setTimeout(hideStart, 320);
       }, 900);
     }, 4400);
   }
 
-  /* اختيار الكتب بيظهر لما المستخدم يدوس «أدِر العجلة»: كل الكتب مختارة، ويشيل اللي مش عايزه.
-     openBookChooser(after) هو المدخل الوحيد — أي مدخل تاني في المستقبل ينادي عليه. */
-  var afterSheet = null;
   /* ---------- خطوة اختيار كتاب الفأل: الفائدة تُسحب من كتاب واحد فقط ---------- */
   var sourceBook = null;
   var srcBookEl = document.getElementById('srcBook');
@@ -901,37 +950,27 @@
   if (srcBookCancel) srcBookCancel.addEventListener('click', function () { sfxTap(); closeSrcBook(); });
   if (srcBookBack) srcBookBack.addEventListener('click', function () { closeSrcBook(); });
 
-  function selectAllBooks(on) {
-    if (!meta) return;
-    selected = (on === false) ? [] : meta.books.map(function (_, i) { return i; });
-    total = selectedTotal();
-    renderBooks();
-    var allBtn = document.getElementById('selAll'), noneBtn = document.getElementById('selNone');
-    if (allBtn) allBtn.disabled = selected.length >= meta.books.length;
-    if (noneBtn) noneBtn.disabled = !selected.length;
-  }
-  function openBookChooser(after) {
-    afterSheet = typeof after === 'function' ? after : null;
-    selectAllBooks();
-    renderBooks();
-    openSheet();
-  }
+  /* «أدِر العجلة» و«اختر رقم» بيمشوا على الكتب المحفوظة في «اختر الكتب»،
+     من غير ما يختار كل مرة. الأرقام تبدأ من ١ جوّه المجموعة المختارة. */
   optWheel.addEventListener('click', function () {
     sfxTap(); navPush();
-    openBookChooser(function () { sourceBook = null; openWheel(); });
+    sourceBook = null;
+    openWheel();
   });
   optGrid.addEventListener('click', function () {
     sfxTap();
     navPush();
-    openBookChooser(function () {
-      sourceBook = null;
-      if (pageEl) pageEl.hidden = false;
-      hideStart();
-      try { window.scrollTo(0, 0); } catch (e) {}
-    });
+    sourceBook = null;
+    if (pageEl) pageEl.hidden = false;
+    hideStart();
+    try { window.scrollTo(0, 0); } catch (e) {}
   });
+  var optBooks = $('optBooks');
+  if (optBooks) optBooks.addEventListener('click', function () { sfxTap(); openSheet('home'); });
   var optStudio = $('optStudio');
   if (optStudio) optStudio.addEventListener('click', function () { sfxTap(); navPush(); openStudio(); });
+  var studioCustomBtn = $('studioCustom');
+  if (studioCustomBtn) studioCustomBtn.addEventListener('click', function () { sfxTap(); openSheet('studio'); });
   /* ---------- الوضع المظلم ---------- */
   var themeBtn = document.getElementById('themeBtn');
   function themeIsDark() { return document.documentElement.classList.contains('dark'); }
@@ -1036,8 +1075,7 @@
   }
 
   function fetchLetterCard(letter) {
-    var books = selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
-    var q = '?letter=' + encodeURIComponent(letter) + '&not=' + lastLetterId + '&sid=' + encodeURIComponent(sid) + '&books=' + books;
+    var q = '?letter=' + encodeURIComponent(letter) + '&not=' + lastLetterId + '&sid=' + encodeURIComponent(sid) + '&books=' + booksParam();
     return fetch('/api/deal' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
 
@@ -1405,7 +1443,9 @@
      البطاقة هنا هي نفس صورة المشاركة/الحفظ (نفس دالة الرسم)، فما فيش فرق بين
      اللي تشوفه في الاستوديو واللي تحفظه. المصغّرات تُرسم عند الحاجة فقط (نصف المقاس)،
      والصورة الكاملة (1080×1350) تُرسم للبطاقة المفتوحة عند المشاركة أو الحفظ. */
-  var THUMB_W = 540;
+  var THUMB_W = 360;            // عرض المصغّر (يكفي لعرض ~١٢٠ بكسل بأعلى كثافة شاشة)
+  var THUMB_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  var THUMB_MAX_LIVE = 100;     // أقصى عدد صور محفوظة في الذاكرة في وقت واحد
   var studioData = null;        // [[رقم البطاقة، النص، المصدر], …]
   var studioKey = '';           // الكتب المختارة وقت التحميل
   var studioIO = null;
@@ -1417,21 +1457,26 @@
   function booksParam() {
     return selected.length >= (meta ? meta.books.length : 0) ? 'all' : selected.join(',');
   }
+  /* «كل البطاقات» عدادها على الكتب المخصصة لها بس */
+  function studioBooksParam() {
+    return studioSel.length >= (meta ? meta.books.length : 0) ? 'all' : studioSel.join(',');
+  }
 
   function openStudio() {
     try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     if (!meta) return;
     studioEl.hidden = false;
     document.body.classList.add('lock');
-    if (studioKey === 'all' && studioData) { updateStudioCount(); return; }
+    if (studioKey === studioBooksParam() && studioData) { updateStudioCount(); return; }
     loadStudio();
   }
 
   function loadStudio() {
-    /* «كل البطاقات» = كل البطاقات دائمًا، مش بطاقات كتاب واحد ولا نتيجة اختيار سابق */
-    var key = 'all';
+    /* بطاقات الاستوديو = الكتب المختارة من زرار «تخصيص» بس */
+    var key = studioBooksParam();
     studioKey = key;
     studioData = null;
+    thumbQueue = [];
     if (studioIO) { studioIO.disconnect(); studioIO = null; }
     studioScroll.innerHTML = '<div class="studio-msg">جارٍ تجهيز البطاقات…</div>';
     studioCount.textContent = '—';
@@ -1467,7 +1512,7 @@
       fig.setAttribute('role', 'button');
       fig.setAttribute('aria-label', 'افتح البطاقة رقم ' + ar(i + 1));
       var im = document.createElement('img');
-      im.alt = 'بطاقة ' + ar(i + 1);
+      im.alt = '';                      // الرقم ظاهر في الشارة؛ نص بديل هنا بيلخبط لما الصورة تتأخر
       im.setAttribute('data-i', i);
       im.decoding = 'async';
       var no = document.createElement('span');
@@ -1484,8 +1529,97 @@
     updateStudioCount();
   }
 
+  /* المصغّرات بتترسم بـ toDataURL مباشرة (متزامن، ما بيرجعش رد ضايع) وبطابور هادي
+     عشان ما يتجمّدش السكرول. المشكلة القديمة: عشرات الرسمات بـ toBlob مرة واحدة
+     كانت ردودها بتضيع على بعض الموبايلات فتظهر مربعات صورة مكسورة. */
+  var thumbQueue = [], thumbVisible = [], thumbLive = [], thumbDrainT = 0;
+
+  function paintThumb(im) {
+    if (!im || !studioData || !im.isConnected) return;
+    if (im.dataset.state === 'done' || im.dataset.state === 'queued') return;
+    im.dataset.state = 'queued';
+    thumbQueue.push(im);
+    if (!thumbDrainT) thumbDrainT = setTimeout(drainThumbs, 16);
+  }
+
+  function drainThumbs() {
+    thumbDrainT = 0;
+    var n = 0;
+    while (thumbQueue.length && n < 3) {
+      var im = thumbQueue.shift();
+      n++;
+      if (!im || !im.isConnected) continue;
+      if (im.dataset.state === 'done') continue;
+      renderThumb(im);
+    }
+    if (thumbQueue.length) thumbDrainT = setTimeout(drainThumbs, 16);
+  }
+
+  function renderThumb(im) {
+    var idx = +im.getAttribute('data-i');
+    im.dataset.state = 'work';
+    var cv = document.createElement('canvas');
+    var H = 0;
+    try { H = paintCard(cv, studioCard(idx), THUMB_W); }
+    catch (e) { im.dataset.state = ''; return; }
+    var url = null;
+    try { url = cv.toDataURL('image/jpeg', 0.82); } catch (e) { url = null; }
+    if (!url) { im.dataset.state = ''; retryThumb(im, 1500); return; }
+    setThumbUrl(im, url, H);
+  }
+
+  function retryThumb(im, ms) {
+    setTimeout(function () {
+      if (im && im.isConnected && im.dataset.state !== 'done') paintThumb(im);
+    }, ms || 900);
+  }
+
+  function setThumbUrl(im, url, H) {
+    if (im.dataset.url && im.dataset.url.indexOf('blob:') === 0) {
+      try { URL.revokeObjectURL(im.dataset.url); } catch (e) {}
+    }
+    im.src = url;
+    im.dataset.url = url;
+    im.dataset.state = 'done';
+    var fig = im.parentNode;
+    if (fig) {
+      fig.classList.add('done');
+      if (H) fig.style.aspectRatio = THUMB_W + ' / ' + H;   // البطاقة الطويلة تاخد ارتفاعها
+    }
+    thumbLive.push(im);
+    evictThumbs();
+  }
+
+  /* تحرير صورة بعيدة عن الشاشة: بنحط صورة شفافة بدل ما نشيل src،
+     لأن شيل src بيعرض أيقونة صورة مكسورة. */
+  function releaseThumb(im) {
+    if (!im) return;
+    if (im.dataset.url && im.dataset.url.indexOf('blob:') === 0) {
+      try { URL.revokeObjectURL(im.dataset.url); } catch (e) {}
+    }
+    delete im.dataset.url;
+    im.dataset.state = '';
+    im.dataset.tok = '';
+    im.src = THUMB_BLANK;
+    var fig = im.parentNode;
+    if (fig) { fig.classList.remove('done'); fig.style.aspectRatio = ''; }
+  }
+
+  function evictThumbs() {
+    thumbLive = thumbLive.filter(function (x) { return x && x.isConnected; });
+    var i = 0;
+    while (thumbLive.length > THUMB_MAX_LIVE && i < thumbLive.length) {
+      var im = thumbLive[i];
+      if (thumbVisible.indexOf(im) >= 0) { i++; continue; }
+      thumbLive.splice(i, 1);
+      releaseThumb(im);
+    }
+  }
+
   function observeStudio() {
     var items = studioScroll.querySelectorAll('.studio-item');
+    thumbQueue = [];
+    thumbVisible = [];
     if (!('IntersectionObserver' in window)) {
       for (var i = 0; i < items.length; i++) paintThumb(items[i].querySelector('img'));
       return;
@@ -1497,51 +1631,29 @@
         var im = fig.querySelector('img');
         if (!im) continue;
         if (entries[e].isIntersecting) {
+          if (thumbVisible.indexOf(im) < 0) thumbVisible.push(im);
           paintThumb(im);
         } else if (entries[e].intersectionRatio === 0) {
-          releaseThumb(im);          // بعيدة عن الشاشة: نحرّر صورتها من الذاكرة
+          var at = thumbVisible.indexOf(im);
+          if (at >= 0) thumbVisible.splice(at, 1);
+          if (im.dataset.state !== 'done') releaseThumb(im);
         }
       }
-    }, { root: studioScroll, rootMargin: '800px 0px' });
+    }, { root: studioScroll, rootMargin: '700px 0px' });
     for (var j = 0; j < items.length; j++) studioIO.observe(items[j]);
   }
 
-  function paintThumb(im) {
-    if (!im || !studioData) return;
-    if (im.dataset.state === 'done' || im.dataset.state === 'work') return;
-    var idx = +im.getAttribute('data-i');
-    var tok = String(++studioThumbTok);
-    im.dataset.state = 'work';
-    im.dataset.tok = tok;
-    var cv = document.createElement('canvas');
-    var H;
-    try { H = paintCard(cv, studioCard(idx), THUMB_W); } catch (e) { im.dataset.state = ''; return; }
-    cv.toBlob(function (blob) {
-      if (im.dataset.tok !== tok || im.dataset.state !== 'work') return;
-      if (!blob) { im.dataset.state = ''; return; }
-      var url = URL.createObjectURL(blob);
-      im.src = url;
-      im.dataset.url = url;
-      im.dataset.state = 'done';
-      var fig = im.parentNode;
-      if (fig) {
-        fig.classList.add('done');
-        if (H) fig.style.aspectRatio = THUMB_W + ' / ' + H;   // البطاقة الطويلة تاخد ارتفاعها
-      }
-    }, 'image/png');
-  }
-
-  function releaseThumb(im) {
-    if (!im) return;
-    if (im.dataset.url) {
-      try { URL.revokeObjectURL(im.dataset.url); } catch (e) {}
-      delete im.dataset.url;
+  /* بعد ما السكرول يهدى: أي مصغّر ظاهر ولسه بلا صورة يترسم فورًا */
+  function sweepThumbs() {
+    if (studioEl.hidden || !studioData) return;
+    var items = studioScroll.querySelectorAll('.studio-item');
+    var box = studioScroll.getBoundingClientRect();
+    for (var i = 0; i < items.length; i++) {
+      var r = items[i].getBoundingClientRect();
+      if (r.bottom < box.top - 240 || r.top > box.bottom + 240) continue;
+      var im = items[i].querySelector('img');
+      if (im && im.dataset.state !== 'done') paintThumb(im);
     }
-    im.dataset.state = '';
-    im.dataset.tok = '';
-    im.removeAttribute('src');
-    var fig = im.parentNode;
-    if (fig) { fig.classList.remove('done'); fig.style.aspectRatio = ''; }
   }
 
   /* عدّاد «١٢ / ١٤٠٤»: أول بطاقة ظاهرة في الشاشة */
@@ -1559,14 +1671,17 @@
     studioCount.textContent = ar(best + 1) + ' / ' + ar(studioData.length);
   }
 
-  var studioScrollRaf = 0;
+  var studioScrollRaf = 0, studioSweepT = 0;
   studioScroll.addEventListener('scroll', function () {
     if (studioScrollRaf) return;
     studioScrollRaf = requestAnimationFrame(function () {
       studioScrollRaf = 0;
       updateStudioCount();
     });
+    clearTimeout(studioSweepT);
+    studioSweepT = setTimeout(sweepThumbs, 450);
   }, { passive: true });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sweepThumbs(); });
 
   studioScroll.addEventListener('click', function (e) {
     var fig = e.target.closest('.studio-item');
@@ -1705,8 +1820,9 @@
     fetchMeta().then(function (m) {
       if (!m || !m.total || !m.books || !m.books.length) throw new Error('meta shape');
       meta = m;
-      selected = m.books.map(function (_, i) { return i; });   // افتراضيًا كل الكتب
-      total = m.total;
+      selected = loadSel(SEL_KEY);          // المحفوظ على الجهاز، وأول زيارة = كل الكتب
+      studioSel = loadSel(STUDIO_KEY);      // «كل البطاقات»: اختيار مستقل
+      total = selectedTotal();
       countEl.textContent = ar(total) + ' فائدة';
       if (secLabel) { secLabel.textContent = selectionLabel(); secLabel.title = secLabel.textContent; }
       syncBooksDesc();
