@@ -36,9 +36,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/notif.css">
+<link rel="stylesheet" href="assets/css/fonts.css?v=13">
+<link rel="stylesheet" href="assets/css/style.css?v=13">
+<link rel="stylesheet" href="assets/css/notif.css?v=13">
 </head>
 <body>
 <noscript>
@@ -166,7 +166,7 @@
         </span>
         <span class="choice-text">
           <span class="choice-title">اختر الكتب</span>
-          <span class="choice-desc" id="choiceBooksDesc">جميع الكتب</span>
+          <span class="choice-desc" id="choiceBooksDesc">(الكتب العامة وكتب المواسم)</span>
         </span>
       </button>
 
@@ -365,8 +365,45 @@
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
-<script src="assets/js/app.js"></script>
-<script defer src="assets/js/notif.js"></script>
-<script src="assets/js/ilm.js"></script>
+<script src="assets/js/app.js?v=13"></script>
+<script defer src="assets/js/notif.js?v=13"></script>
+<script src="assets/js/ilm.js?v=13"></script>
+<script>
+/* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
+   (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة
+   بدل ما الأزرار تفضل ميتة من غير ما حد يعرف. */
+(function () {
+  function heal() {
+    try {
+      if (sessionStorage.getItem('dq-heal') === '1') return;
+      sessionStorage.setItem('dq-heal', '1');
+    } catch (e) {}
+    var done = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).catch(function () {}));
+      }
+    } catch (e) {}
+    if (!jobs.length) { done(); return; }
+    Promise.all(jobs).then(done, done);
+  }
+  function check() { if (!window.__dqReady) heal(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(check, 1200); });
+  } else {
+    setTimeout(check, 1200);
+  }
+})();
+</script>
 </body>
 </html>

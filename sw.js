@@ -1,6 +1,7 @@
 /* service worker: يخلي الموقع يفتح أوفلاين، ويجيب أي تحديث من الشبكة أول ما تكون فيه شبكة.
-   البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا. */
-var CACHE = 'dq-v12';
+   البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا.
+   رقم الكاش: أي تعديل في الموقع لازم يرفع الرقم ده عشان الكاش القديم يتمسح. */
+var CACHE = 'dq-v13';
 var SHELL = [
   '/', '/index.html',
   '/assets/css/style.css', '/assets/css/fonts.css', '/assets/css/notif.css',
@@ -27,6 +28,13 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+/* الصفحة تطلب من النسخة الجديدة تاخد مكانها فورًا */
+self.addEventListener('message', function (e) {
+  if (e.data && (e.data.type === 'SKIP_WAITING' || e.data === 'SKIP_WAITING')) {
+    self.skipWaiting();
+  }
+});
+
 function cachePut(req, res) {
   if (!res || !res.ok || res.type === 'opaque') return;
   var copy = res.clone();
@@ -50,13 +58,16 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  /* الصفحة والسكربتات: الشبكة أولًا، ولو مفيش شبكة نرجع للكاش */
+  /* الصفحة والسكربتات والاستايل: الشبكة أولًا دايمًا وبلا كاش وسيط،
+     ولو مفيش شبكة نرجع للكاش. كده أي تحديث بيوصل على طول ومفيش خلط
+     بين index.html جديد وapp.js قديم. */
   e.respondWith(
-    fetch(req).then(function (res) { cachePut(req, res); return res; })
+    fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (res) { cachePut(req, res); return res; })
       .catch(function () {
-        return caches.match(req).then(function (hit) {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
           if (hit) return hit;
-          if (req.mode === 'navigate') return caches.match('/index.html');
+          if (req.mode === 'navigate') return caches.match('/index.html', { ignoreSearch: true });
           return Response.error();
         });
       })
