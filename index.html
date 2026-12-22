@@ -160,6 +160,16 @@
         </span>
       </button>
 
+      <button id="optBooks" class="choice choice-books" type="button">
+        <span class="choice-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="books-ico"><path d="M3.6 5.4A1.9 1.9 0 0 1 5.5 3.5h2.9v17H5.5a1.9 1.9 0 0 1-1.9-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.6 4.3h3v16.2h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14.9 5.6 3.1.8-3.5 14-3.1-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="choice-text">
+          <span class="choice-title">اختر الكتب</span>
+          <span class="choice-desc" id="choiceBooksDesc">جميع الكتب</span>
+        </span>
+      </button>
+
     </div>
 
       <div class="bottom-block">
@@ -251,14 +261,15 @@
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="تخصيص الفوائد" hidden>
   <div class="sheet-back" id="sheetBack"></div>
   <div class="sheet-panel">
-    <h2 class="sheet-title">تخصيص الفوائد</h2>
-    <p class="sheet-hint">اختر كتابًا أو أكثر، وتظهر النتيجة من الكتب المختارة فقط. الافتراضي: جميع الكتب.</p>
+    <h2 class="sheet-title" id="sheetTitle">اختر الكتب</h2>
+    <p class="sheet-hint" id="sheetHint">الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.</p>
     <div class="sheet-tools">
-      <button id="selAll" class="tool-btn" type="button">تحديد الكل</button>
-      <button id="selNone" class="tool-btn" type="button">إلغاء تحديد الكل</button>
+      <button id="selAll" class="tool-btn" type="button">حدد الكل</button>
+      <button id="selNone" class="tool-btn" type="button">إلغاء التحديد</button>
+      <button id="sheetReset" class="tool-btn tool-btn-reset" type="button" hidden>كل الكتب</button>
     </div>
     <div class="sheet-list" id="sheetList"></div>
-    <button id="sheetApply" class="btn btn-go sheet-apply" type="button">التالي</button>
+    <button id="sheetApply" class="btn btn-go sheet-apply" type="button">حفظ</button>
   </div>
 </div>
 
@@ -266,6 +277,7 @@
   <div class="studio-bar">
     <button id="studioBack" class="studio-back" type="button">رجوع</button>
     <span class="studio-title">كل البطاقات</span>
+    <button id="studioCustom" class="studio-custom" type="button">تخصيص</button>
     <span class="studio-count" id="studioCount">—</span>
   </div>
   <div class="studio-scroll" id="studioScroll"></div>
