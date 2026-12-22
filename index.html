@@ -38,6 +38,7 @@
 <link rel="preload" as="image" href="assets/img/logo.webp">
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/notif.css">
 </head>
 <body>
 <noscript>
@@ -83,6 +84,18 @@
         <span>الوضع</span>
       </button>
     </header>
+
+    <section class="notif-card" id="notifCard" hidden aria-label="تفعيل الإشعارات">
+      <div class="notif-row">
+        <span class="notif-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8v3.1L4.6 15.4h14.8l-1.6-3.3V9A5.8 5.8 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        <span class="notif-txt">
+          <b id="notifTitle">فعّل الإشعارات</b>
+          <span id="notifDesc">فائدة قصيرة تصلك كل ست ساعات تقريبًا، ولا شيء غيرها.</span>
+        </span>
+        <button id="notifBtn" class="notif-btn" type="button">تفعيل</button>
+      </div>
+      <p class="notif-fine" id="notifFine">الإشعارات اختيارية، ولا تُطلب إلا بضغطك على الزر، ويمكن إيقافها في أي وقت.</p>
+    </section>
 
     <div id="landingTop" class="landing-top">
     <section class="ilm-card" id="ilmCard" aria-label="بطاقات في فضل العلم ونشره">
@@ -309,6 +322,7 @@
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
 <script src="assets/js/app.js"></script>
+<script defer src="assets/js/notif.js"></script>
 <script src="assets/js/ilm.js"></script>
 </body>
 </html>
