@@ -24,6 +24,6 @@ html.dark .notif-txt span{color:#A8A2B4}
   -webkit-tap-highlight-color:transparent;cursor:pointer;
 }
 .notif-btn:disabled{opacity:.65}
-.notif-fine{margin:5px 0 0;font-family:var(--f-ui);font-weight:500;
-  font-size:calc(clamp(9.5px,1.26svh,11px) * var(--ls,1));color:var(--ink-soft);line-height:1.55}
-html.dark .notif-fine{color:#8F899B}
+.notif-fine{margin:6px 0 0;font-family:var(--f-ui);font-weight:600;
+  font-size:calc(clamp(10.5px,1.42svh,12.5px) * var(--ls,1));color:#3C5A46;line-height:1.6}
+html.dark .notif-fine{color:#A9C7B4}
