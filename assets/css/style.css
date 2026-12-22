@@ -897,3 +897,96 @@ body.letters-open{overflow:hidden}
 .sheet-list .bk{flex:0 0 auto}
 .sheet-list .bk-text{flex:1 1 auto}
 .bk-title{white-space:normal}
+
+/* ===== الوضع المظلم ===== */
+html.dark{
+  --paper:#12141A; --paper-edge:#2A2E38; --ink:#EFEAE0; --ink-soft:#A9A296;
+  --navy:#9CC0E8; --brand-gold:#D7B271; --shadow:0 10px 26px rgba(0,0,0,.55);
+}
+html.dark body{
+  background:
+    radial-gradient(120% 60% at 50% -10%, #1B2028 0%, rgba(27,32,40,0) 60%),
+    radial-gradient(90% 50% at 50% 110%, #10131A 0%, rgba(16,19,26,0) 60%),
+    var(--paper);
+  color:var(--ink);
+}
+html.dark .site-header{background:#161A21;border-bottom-color:#2A2E38}
+html.dark .share-site{background:#1C2029;border-color:#3A4150;color:#EFEAE0}
+html.dark .choice{background:#1C2029;border-color:#3A4150;box-shadow:0 6px 0 #0D1015,0 10px 22px rgba(0,0,0,.5)}
+html.dark .choice-title{color:#F2EDE3}
+html.dark .choice-desc{color:#A9A296}
+html.dark .choice-art{background:#232833;border-color:#3A4150}
+html.dark .hadith{background:#16302A;border-color:#2C4A40}
+html.dark .hadith p,html.dark .hadith .who{color:#E8E2D6}
+html.dark .intro{color:#DDD7CB}
+html.dark .hl{color:#F0C878}
+html.dark .chip{background:#1C2029;border-color:#3A4150;color:#EFEAE0}
+html.dark .count,html.dark .hint{color:#A9A296}
+html.dark .sheet-panel{background:#171B22;border-color:#2A2E38}
+html.dark .sheet-title,html.dark .sheet-hint{color:#EFEAE0}
+html.dark .tool-btn{background:#232833;border-color:#3A4150;color:#EFEAE0}
+html.dark .bk{background:#1C2029;border-color:#333A46}
+html.dark .bk-title{color:#EFEAE0}
+html.dark .bk-meta{color:#A9A296}
+html.dark .studio,html.dark .games,html.dark .wheel-screen,html.dark .sview{background:#12141A}
+html.dark .studio-bar,html.dark .games-bar{background:#161A21;border-bottom-color:#2A2E38}
+html.dark .studio-title,html.dark .games-status{color:#EFEAE0}
+html.dark .studio-back{background:#1C2029;border-color:#3A4150;color:#EFEAE0}
+html.dark .btn-ghost{background:#1C2029;border-color:#3A4150;color:#EFEAE0;box-shadow:0 4px 0 #0D1015}
+html.dark .gcell{background:#1A1F27;border-color:#333A46}
+html.dark .gsw{background:#1C2029;color:#A9A296;border-color:#333A46}
+html.dark .gsw.on{background:#2E9E6B;color:#FFF}
+html.dark .lt{background:#1C2029;border-color:#333A46;color:#EFEAE0}
+html.dark .wheel-sec{color:#EFEAE0}
+html.dark .stage-back{background:rgba(0,0,0,.75)}
+html.dark .rm-card{background:#171B22;border-color:#2A2E38;color:#EFEAE0}
+html.dark .rm-h,html.dark .rm-line,html.dark .rm-c b{color:#EFEAE0}
+/* البطاقات نفسها تفضل بلونها الكريمي زي ما هي */
+html.dark .card{background:var(--card);color:#1E1B2E}
+html.dark .tile{background:radial-gradient(circle at 50% 12%,#FFFDF6 0%,rgba(255,253,246,0) 55%),linear-gradient(160deg,#FFFCF4 0%,#F6EBD2 100%)}
+/* زر الوضع المظلم في الهيدر */
+.theme-btn{display:inline-flex;align-items:center;gap:6px}
+.theme-btn svg{width:18px;height:18px}
+html.dark .theme-btn .ico-sun{display:inline}
+html.dark .theme-btn .ico-moon{display:none}
+.theme-btn .ico-sun{display:none}
+.theme-btn .ico-moon{display:inline}
+/* ===== بانر تثبيت التطبيق ===== */
+.install-bar{
+  position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+  z-index:95;display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:18px;background:#FFFCF4;border:2px solid var(--brand-gold);
+  box-shadow:0 12px 30px rgba(11,30,54,.22);
+  animation:instUp .35s ease;
+}
+html.dark .install-bar{background:#1C2029;border-color:#3A4150;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.install-bar[hidden]{display:none}
+@keyframes instUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.install-txt{margin:0;flex:1 1 auto;font:800 14px/1.4 Almarai,Tajawal,sans-serif;color:var(--ink)}
+.install-acts{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.install-acts .btn,.install-acts .btn-ghost{min-height:40px;width:auto;padding:0 14px;font-size:14px;border-radius:12px}
+.install-x{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--paper-edge);background:transparent;color:var(--ink-soft);font-size:18px;line-height:1;display:grid;place-items:center}
+
+/* الوضع المظلم: خلفيات الشاشة الرئيسية (كانت كريمية ثابتة) */
+html.dark .start{
+  background:
+    radial-gradient(120% 60% at 50% -10%, #1B2028 0%, rgba(27,32,40,0) 60%),
+    radial-gradient(90% 50% at 50% 110%, #10131A 0%, rgba(16,19,26,0) 60%),
+    var(--paper);
+}
+html.dark .frame{
+  background:
+    radial-gradient(130% 80% at 50% -10%, #171B22 0%, rgba(23,27,34,0) 58%),
+    radial-gradient(90% 60% at 50% 112%, #0F1218 0%, rgba(15,18,24,0) 62%),
+    linear-gradient(180deg,#12151B 0%,#0E1116 100%);
+}
+html.dark .frame:before{border-color:rgba(215,178,113,.26)}
+html.dark .landing-title{color:#E9D6A8}
+html.dark .intro{color:#D8D2C6}
+html.dark .landing-rule i,html.dark .landing-rule b{background:#6E6248}
+html.dark .ilm-note{color:#A9A296}
+html.dark .count{color:#C9C3B6}
+html.dark .hint{color:#A9A296}
+html.dark .install-txt{color:#EFEAE0}
+html.dark .install-x{border-color:#3A4150;color:#A9A296}
+html.dark .toast{background:#1C2029;color:#EFEAE0}
