@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script>(function(){try{var t=localStorage.getItem("dq-theme");if(t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دقيقتين — فائدة في دقيقتين</title>
@@ -55,10 +56,6 @@
   </header>
 
   <div class="bar">
-    <button id="secBtn" class="chip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
-      <span id="secLabel">تخصيص</span>
-      <svg viewBox="0 0 24 24" class="chip-ico" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
     <span class="count" id="count">—</span>
   </div>
 
@@ -78,6 +75,11 @@
       <button id="shareSiteBtn" class="share-site" type="button" aria-label="مشاركة الموقع">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.5" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 10.7 15.2 7.3M8.8 13.3l6.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span>مشاركة</span>
+      </button>
+      <button id="themeBtn" class="share-site theme-btn" type="button" aria-label="تبديل الوضع المظلم">
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>الوضع</span>
       </button>
     </header>
 
@@ -158,16 +160,7 @@
           <span class="choice-title">فاصل تنشيطي</span>
           <span class="choice-desc">ألعاب: إكس-أو (٣×٣) وأربعة في خط (٦×٧)</span>
         </span>
-      </button>      <button id="optCustom" class="choice choice-custom" type="button">
-        <span class="choice-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="custom-ico"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        </span>
-        <span class="choice-text">
-          <span class="choice-title">اختر الكتب</span>
-          <span class="choice-desc" id="choiceBooksDesc">جميع الكتب</span>
-        </span>
       </button>
-
       <section class="rm-card" id="rmCard" aria-label="العدّ التنازلي لرمضان">
         <span class="rm-orn" aria-hidden="true"><svg viewBox="0 0 54 10"><path d="M2 5h16M36 5h16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M27 1.7 30.3 5 27 8.3 23.7 5z" fill="currentColor"/></svg></span>
         <h2 class="rm-h" id="rmHead">اقترب رمضان <span class="rm-y" id="rmYear"></span> هـ، اللهم بلّغنا رمضان!</h2>
@@ -284,6 +277,24 @@
   </div>
 </div>
 
+
+<div id="srcBook" class="sheet" role="dialog" aria-modal="true" aria-label="اختر كتاب الفأل" hidden>
+  <div class="sheet-back" id="srcBookBack"></div>
+  <div class="sheet-panel">
+    <h2 class="sheet-title">من أي كتاب تريد الفأل؟</h2>
+    <p class="sheet-hint">الفائدة تُسحب من الكتاب الذي تختاره فقط.</p>
+    <div class="sheet-list" id="srcBookList"></div>
+    <button id="srcBookCancel" class="btn-ghost sheet-apply" type="button">رجوع</button>
+  </div>
+</div>
+<div id="installBar" class="install-bar" hidden role="region" aria-label="تثبيت التطبيق">
+  <p class="install-txt">ثبّت «دقيقتين» على جهازك للوصول السريع</p>
+  <div class="install-acts">
+    <button id="installNow" class="btn btn-go" type="button">ثبت الآن</button>
+    <button id="installLater" class="btn-ghost" type="button">لاحقًا</button>
+    <button id="installClose" class="install-x" type="button" aria-label="إغلاق">×</button>
+  </div>
+</div>
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
