@@ -1355,10 +1355,30 @@
     return Promise.resolve(legacyCopy(t));
   }
 
+
+  /* لو النسخ فشل (متصفح بلا صلاحية حافظة) نعرض النص في صندوق قابل للتحديد */
+  var shareFb = document.getElementById('shareFb');
+  var shareFbText = document.getElementById('shareFbText');
+  function showShareFallback(t) {
+    if (!shareFb || !shareFbText) return false;
+    shareFbText.value = t;
+    shareFb.hidden = false;
+    try { shareFbText.focus(); shareFbText.select(); } catch (e) {}
+    return true;
+  }
+  (function () {
+    var closeBtn2 = document.getElementById('shareFbClose');
+    var back2 = document.getElementById('shareFbBack');
+    function hide() { if (shareFb) shareFb.hidden = true; }
+    if (closeBtn2) closeBtn2.addEventListener('click', hide);
+    if (back2) back2.addEventListener('click', hide);
+  })();
+
   /* النسخ هو الخطة البديلة: بيشتغل لما الجهاز ما يدعمش المشاركة الأصلية أو المشاركة تفشل */
   function copyAndConfirm() {
     copyText(SHARE_TEXT).then(function (ok) {
-      toast(ok ? 'تم نسخ الوصف والرابط، ألصقه في واتساب أو تليجرام' : 'تعذّر النسخ، حاول مرة أخرى', 3200);
+      if (ok) { toast('تم نسخ الوصف والرابط، ألصقه في واتساب أو تليجرام', 3200); return; }
+      if (!showShareFallback(SHARE_TEXT)) toast('تعذّر النسخ، حاول مرة أخرى', 3200);
     });
   }
 
