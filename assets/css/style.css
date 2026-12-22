@@ -218,12 +218,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 
 /* ---------- ورقة الأقسام ---------- */
-.sheet{position:fixed;inset:0;z-index:86;display:grid;align-items:end}  /* فوق الافتتاحية (80) عشان التخصيص يبان */
+.sheet{position:fixed;inset:0;z-index:100;display:grid;align-items:end}  /* فوق أي حاجة تانية: الافتتاحية (80)، الاستوديو (82)، بانر التثبيت (84) */
 .sheet[hidden]{display:none}
 .sheet-back{position:absolute;inset:0;background:rgba(11,30,54,.5)}
 .sheet-panel{
-  position:relative;background:var(--card);border-radius:22px 22px 0 0;padding:13px 12px 20px;
-  max-height:82dvh;display:flex;flex-direction:column;gap:8px;
+  position:relative;background:var(--card);border-radius:22px 22px 0 0;
+  padding:13px 12px calc(20px + env(safe-area-inset-bottom));
+  max-height:86dvh;display:flex;flex-direction:column;gap:8px;
   box-shadow:0 -14px 30px rgba(11,30,54,.2)
 }
 .sheet-title{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px;color:var(--navy);text-align:center}
