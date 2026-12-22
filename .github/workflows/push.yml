@@ -1,7 +1,8 @@
 name: Push short benefit
 
-# يدوي الآن فقط. عند النشر تُضاف جدولة:  - cron: '0 */6 * * *'
 on:
+  schedule:
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,3 +24,8 @@ jobs:
             -H "Authorization: Bearer ${TOKEN}")
           echo "http status: ${CODE}"
           cat /tmp/out.json
+          echo "http_status=${CODE}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/out.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          [ "$CODE" = "200" ] || exit 1
