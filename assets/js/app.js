@@ -893,10 +893,14 @@
   if (srcBookCancel) srcBookCancel.addEventListener('click', function () { sfxTap(); closeSrcBook(); });
   if (srcBookBack) srcBookBack.addEventListener('click', function () { closeSrcBook(); });
 
-  function selectAllBooks() {
+  function selectAllBooks(on) {
     if (!meta) return;
-    selected = meta.books.map(function (_, i) { return i; });
+    selected = (on === false) ? [] : meta.books.map(function (_, i) { return i; });
     total = selectedTotal();
+    renderBooks();
+    var allBtn = document.getElementById('selAll'), noneBtn = document.getElementById('selNone');
+    if (allBtn) allBtn.disabled = selected.length >= meta.books.length;
+    if (noneBtn) noneBtn.disabled = !selected.length;
   }
   function openBookChooser(after) {
     afterSheet = typeof after === 'function' ? after : null;
@@ -1365,12 +1369,13 @@
     if (!meta) return;
     studioEl.hidden = false;
     document.body.classList.add('lock');
-    if (studioKey === booksParam() && studioData) { updateStudioCount(); return; }
+    if (studioKey === 'all' && studioData) { updateStudioCount(); return; }
     loadStudio();
   }
 
   function loadStudio() {
-    var key = booksParam();
+    /* «كل البطاقات» = كل البطاقات دائمًا، مش بطاقات كتاب واحد ولا نتيجة اختيار سابق */
+    var key = 'all';
     studioKey = key;
     studioData = null;
     if (studioIO) { studioIO.disconnect(); studioIO = null; }
