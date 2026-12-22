@@ -990,3 +990,21 @@ html.dark .hint{color:#A9A296}
 html.dark .install-txt{color:#EFEAE0}
 html.dark .install-x{border-color:#3A4150;color:#A9A296}
 html.dark .toast{background:#1C2029;color:#EFEAE0}
+
+/* ===== الألعاب: لون لكل لاعب + تلوين الشاشة مع الدور ===== */
+#games{transition:background .35s ease}
+#games.turn1{background:linear-gradient(180deg,#E9F7EF 0%,#FBF3DF 58%)}
+#games.turn2{background:linear-gradient(180deg,#FFF1D2 0%,#FBF3DF 58%)}
+#games.won1{background:linear-gradient(180deg,#D8F2E2 0%,#FBF3DF 60%)}
+#games.won2{background:linear-gradient(180deg,#FFE9BC 0%,#FBF3DF 60%)}
+html.dark #games.turn1{background:linear-gradient(180deg,#10241A 0%,#12141A 62%)}
+html.dark #games.turn2{background:linear-gradient(180deg,#2A2314 0%,#12141A 62%)}
+html.dark #games.won1{background:linear-gradient(180deg,#0E2C1E 0%,#12141A 62%)}
+html.dark #games.won2{background:linear-gradient(180deg,#33260F 0%,#12141A 62%)}
+.gcell.p1{color:#0E7C4A}
+.gcell.p2{color:#C9821A}
+.games-status.turn1{color:#0E7C4A}
+.games-status.turn2{color:#C9821A}
+.games-status.done{color:#1E5B3A}
+#games.won2 .games-status.done{color:#A86712}
+.gsw.on{background:#0F7A4A}
