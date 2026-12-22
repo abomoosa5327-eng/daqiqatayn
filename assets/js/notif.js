@@ -1,6 +1,6 @@
 /* notif.js — إشعارات اختيارية.
    لا يُطلب إذن المتصفح إلا بضغط المستخدم على الزر (مفيش طلب تلقائي عند التحميل)،
-   والاشتراك يتخزن في D1 عبر /api/push-sub. */
+   والاشتراك يتخزن في D1 عبر /api/push?action=sub. */
 (function () {
   var card = document.getElementById('notifCard');
   if (!card) return;
@@ -8,6 +8,17 @@
   var title = document.getElementById('notifTitle');
   var desc = document.getElementById('notifDesc');
   var fine = document.getElementById('notifFine');
+
+  /* نافذة صغيرة تُفتح من زر «إشعارات الفوائد» تحت — مفيش أي طلب إذن قبل ضغط زر التفعيل */
+  var sheet = document.getElementById('notifSheet');
+  var openBtn = document.getElementById('notifOpen');
+  var closeBtn = document.getElementById('notifSheetClose');
+  var sheetBack = document.getElementById('notifSheetBack');
+  function openSheet() { if (sheet) sheet.hidden = false; }
+  function closeSheet() { if (sheet) sheet.hidden = true; }
+  if (openBtn) openBtn.addEventListener('click', openSheet);
+  if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+  if (sheetBack) sheetBack.addEventListener('click', closeSheet);
 
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -77,7 +88,7 @@
         fine.textContent = 'لم يُطلب منك أي شيء غير ما اخترته، ويمكنك المحاولة في أي وقت.';
         return;
       }
-      return fetch('/api/push-key').then(function (r) { return r.json(); }).then(function (k) {
+      return fetch('/api/push?action=key').then(function (r) { return r.json(); }).then(function (k) {
         if (!k || !k.key) throw new Error('no_key');
         return navigator.serviceWorker.ready.then(function (reg) {
           return reg.pushManager.getSubscription().then(function (old) {
@@ -87,7 +98,7 @@
         });
       }).then(function (sub) {
         var raw = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: { p256dh: '', auth: '' } };
-        return post('/api/push-sub', { subscription: raw }).then(function (res) {
+        return post('/api/push?action=sub', { subscription: raw }).then(function (res) {
           if (!res || !res.ok) throw new Error('store_failed');
           showEnabled(true);
         });
@@ -108,7 +119,7 @@
       if (!sub) return null;
       var endpoint = sub.endpoint;
       return sub.unsubscribe().then(function () {
-        return post('/api/push-unsub', { endpoint: endpoint });
+        return post('/api/push?action=unsub', { endpoint: endpoint });
       });
     }).then(function () { showEnabled(false); }).catch(function () { showEnabled(false); });
   }
