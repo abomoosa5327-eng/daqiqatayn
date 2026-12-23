@@ -1242,80 +1242,62 @@
     return out;
   }
 
-  /* تخطيط السطور مع الحفاظ على القطع الملوّنة وفواصل الأسطر */
+  /* تخطيط السطور: كل سطر قائمة كلمات {t,q} — المسافة بين الكلمات بتتحسب وقت
+     القياس وبتترسم وقت الرسم بنفس القيمة، فمستحيل كلمتين يتلزقوا في بعض */
   function buildLines(ctx, text, maxW, colorFn, fontFn) {
     var lines = [], cur = [], curW = 0;
-    function setFont(isQ) { ctx.font = fontFn(isQ); }
+    function spaceW(q) { ctx.font = fontFn(q); return ctx.measureText(' ').width; }
     function flush() { if (cur.length) { lines.push(cur); cur = []; curW = 0; } }
     String(text).split('\n').forEach(function (par) {
-      var runs = quoteRuns(par, null, null);
-      runs.forEach(function (r) {
-        var words = r.t.split(/\s+/).filter(Boolean);
-        words.forEach(function (word) {
-          setFont(r.q);
-          var sp = cur.length ? ' ' : '';
-          var w = ctx.measureText(sp + word).width;
-          if (curW + w > maxW && cur.length) { flush(); setFont(r.q); w = ctx.measureText(word).width; sp = ''; }
-          var lastRun = cur[cur.length - 1];
-          if (lastRun && lastRun.q === r.q) lastRun.t += sp + word;
-          else cur.push({ t: sp + word, q: r.q });
+      quoteRuns(par, null, null).forEach(function (r) {
+        r.t.split(/\s+/).filter(Boolean).forEach(function (word) {
+          ctx.font = fontFn(r.q);
+          var w = ctx.measureText(word).width + (cur.length ? spaceW(r.q) : 0);
+          if (curW + w > maxW && cur.length) { flush(); ctx.font = fontFn(r.q); w = ctx.measureText(word).width; }
+          cur.push({ t: word, q: r.q });
           curW += w;
         });
       });
       flush();
     });
-    /* تصحيح أخير: بنقيس عرض السطر بالظبط زي الرسم (نفس الخطوط)، ولو زاد عن المسموح
-       بننزّل آخر كلمة للسطر اللي بعده — عشان مفيش كلمة تتقطع ولا حرف يتقص */
     function lineW(line) {
       var w = 0;
-      for (var i = 0; i < line.length; i++) { ctx.font = fontFn(line[i].q); w += ctx.measureText(line[i].t).width; }
+      for (var i = 0; i < line.length; i++) {
+        ctx.font = fontFn(line[i].q);
+        w += ctx.measureText(line[i].t).width;
+        if (i) w += spaceW(line[i].q);
+      }
       return w;
     }
-    /* ممنوع كلمة تفضل لوحدها في آخر سطر (زي «الترمذي» بعد «رواه»):
-       بننزّل كلمة كاملة من السطر اللي قبله لحد ما آخر سطر يبقى فيه كلمتين على الأقل */
-    for (var oi = 0; oi < lines.length - 1; oi++) {
-      var guardO = 0;
-      while (lines[oi + 1] && lines[oi + 1].length < 2 && lines[oi] && lines[oi].length > 1 && guardO++ < 40) {
-        var prev = lines[oi];
-        var lastRunP = prev[prev.length - 1];
-        var partsP = lastRunP.t.split(' ');
-        if (partsP.length < 2) {
-          if (prev.length < 2) break;
-          lines[oi + 1].unshift(prev.pop());
-          continue;
-        }
-        var moved = partsP.pop();
-        lastRunP.t = partsP.join(' ');
-        lines[oi + 1].unshift({ t: moved, q: lastRunP.q });
-      }
-    }
+    /* تصحيح أخير: أي سطر أوسع من المسموح بننزّل آخر كلمة منه للسطر اللي بعده */
     for (var li = 0; li < lines.length; li++) {
       var guard = 0;
-      while (lines[li] && lines[li].length && lineW(lines[li]) > maxW && guard++ < 60) {
-        var last = lines[li][lines[li].length - 1];
-        var parts = last.t.split(' ');
-        if (parts.length < 2) {
-          if (lines[li].length === 1) break;
-          lines[li].pop();
-          if (!lines[li + 1]) lines[li + 1] = [];
-          lines[li + 1].unshift(last);
-          continue;
-        }
-        var word = parts.pop();
-        last.t = parts.join(' ');
+      while (lines[li] && lines[li].length > 1 && lineW(lines[li]) > maxW && guard++ < 60) {
+        var moved = lines[li].pop();
         if (!lines[li + 1]) lines[li + 1] = [];
-        lines[li + 1].unshift({ t: word, q: last.q });
+        lines[li + 1].unshift(moved);
+      }
+    }
+    /* ممنوع كلمة تفضل لوحدها في آخر سطر: بننزّل كلمة كاملة من السطر اللي قبله */
+    for (var oi = 0; oi < lines.length - 1; oi++) {
+      var g2 = 0;
+      while (lines[oi + 1] && lines[oi + 1].length < 2 && lines[oi] && lines[oi].length > 1 && g2++ < 40) {
+        lines[oi + 1].unshift(lines[oi].pop());
       }
     }
     return lines;
   }
 
-  /* رسم سطور متعدّدة الألوان في وسط الصورة (RTL) */
   function drawRuns(ctx, lines, W, y0, lh, colorFn, fontFn, strokeStyle, strokeW) {
     ctx.textAlign = 'left';
     lines.forEach(function (line, idx) {
-      var total = 0, i;
-      for (i = 0; i < line.length; i++) { ctx.font = fontFn(line[i].q); total += ctx.measureText(line[i].t).width; }
+      var i, total = 0;
+      function spaceW(q) { ctx.font = fontFn(q); return ctx.measureText(' ').width; }
+      for (i = 0; i < line.length; i++) {
+        ctx.font = fontFn(line[i].q);
+        total += ctx.measureText(line[i].t).width;
+        if (i) total += spaceW(line[i].q);
+      }
       var x = W / 2 + total / 2;
       var margin = W * 0.055;
       if (x - total < margin) x = margin + total;
@@ -1327,6 +1309,7 @@
         ctx.fillStyle = colorFn(line[i].q);
         if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = strokeW; ctx.strokeText(line[i].t, x, y); }
         ctx.fillText(line[i].t, x, y);
+        x -= spaceW(line[i].q);
       }
     });
     ctx.textAlign = 'center';
@@ -1340,8 +1323,7 @@
     var BOT = 400 * s;              // ارتفاع التذييل: المصدر + الكيو آر + السطرين
     var LH = 1.8;
 
-    // المصدر: اسم الكتاب وصفحته كاملين، في سطر أو سطرين حسب الطول.
-    // نحسبه قبل تخطيط النص عشان نحجز له مكانه ولا يتلاصق مع الكيو آر.
+    // المصدر: اسم الكتاب وصفحه كاملين، في سطر أو سطرين حسب الطول.
     var sLines = null, sSize = 26 * s;
     if (d.src) {
       var srcFonts = [26, 24, 22, 20], sWrap = null;
@@ -1352,7 +1334,7 @@
         if (sWrap.length <= 2) { sLines = sWrap; break; }
       }
       if (!sLines) sLines = [sWrap[0], sWrap.slice(1).join(' ')];
-      if (sLines.length > 1) BOT = 430 * s;   // سطرين: مساحة أكبر للتذييل
+      if (sLines.length > 1) BOT = 430 * s;
     }
     var fullC = cardText(d);
     var spC = splitTitle(fullC);
@@ -1372,7 +1354,7 @@
     var maxTextH = baseH - TOP - BOT;
 
     ctx.font = fnt.w + ' ' + (40 * s) + 'px ' + fnt.css;
-    /* س/ج: بنقسم النص لكتل (سؤال/جواب) وبنحسب ارتفاعهم مع المسافة بينهم */
+  /* س/ج: بنقسم النص لكتل (سؤال/جواب) وبنحسب ارتفاعهم مع المسافة بينهم */
     var qaSegs = qaSegments(bodyC);
     var QGAP = 0.42;
     function layoutQa(sz) {
@@ -1503,7 +1485,6 @@
 
     return H;
   }
-
   function drawShare(d) { return paintCard(canvas, d, CARD_W); }
 
   function makeBlob() {
