@@ -1,6 +1,6 @@
-// data.js — بيانات فوائد الكتب (28 كتابًا).
+// data.js — بيانات فوائد الكتب (37 كتابًا).
 // البنية: BOOKS (الكتب) وCARDS [النص، سطر المصدر، رقم الكتاب، الباب/القسم، الصفحة].
-// البطاقات مقسومة على data/p1..p20.js لأن حد التحرير في واجهة GitHub ٢٥٦ كيلوبايت للملف الواحد.
+// البطاقات مقسومة على data/p1..p25.js لأن حد التحرير في واجهة GitHub ٢٥٦ كيلوبايت للملف الواحد.
 import { BOOKS, COUNTS, P1 } from './data/p1.js';
 import { P2 } from './data/p2.js';
 import { P3 } from './data/p3.js';
@@ -21,6 +21,11 @@ import { P17 } from './data/p17.js';
 import { P18 } from './data/p18.js';
 import { P19 } from './data/p19.js';
 import { P20 } from './data/p20.js';
+import { P21 } from './data/p21.js';
+import { P22 } from './data/p22.js';
+import { P23 } from './data/p23.js';
+import { P24 } from './data/p24.js';
+import { P25 } from './data/p25.js';
 
-export const CARDS = [].concat(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20);
+export const CARDS = [].concat(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25);
 export { BOOKS, COUNTS };
