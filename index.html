@@ -36,9 +36,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css?v=15">
-<link rel="stylesheet" href="assets/css/style.css?v=15">
-<link rel="stylesheet" href="assets/css/notif.css?v=15">
+<link rel="stylesheet" href="assets/css/fonts.css?v=17">
+<link rel="stylesheet" href="assets/css/style.css?v=17">
+<link rel="stylesheet" href="assets/css/notif.css?v=17">
 </head>
 <body>
 <noscript>
@@ -254,6 +254,7 @@
       <button id="saveBtn" class="btn btn-gold" type="button">حفظ على الجهاز</button>
       <button id="shareBtn" class="btn btn-go" type="button">مشاركة</button>
     </div>
+    <button id="cardStyleBtn" class="btn-style" type="button">تخصيص البطاقة</button>
     <button id="closeBtn" class="btn-close" type="button">إغلاق</button>
   </div>
 </div>
@@ -266,10 +267,61 @@
     <div class="sheet-tools">
       <button id="selAll" class="tool-btn" type="button">حدد الكل</button>
       <button id="selNone" class="tool-btn" type="button">إلغاء التحديد</button>
-      <button id="sheetReset" class="tool-btn tool-btn-reset" type="button" hidden>كل الكتب</button>
+      <button id="sheetReset" class="tool-btn tool-btn-reset" type="button" hidden>المواسم والمناسبات</button>
     </div>
     <div class="sheet-list" id="sheetList"></div>
     <button id="sheetApply" class="btn btn-go sheet-apply" type="button">حفظ</button>
+  </div>
+</div>
+
+<div id="styleSheet" class="sheet style-sheet" role="dialog" aria-modal="true" aria-label="تخصيص البطاقة" hidden>
+  <div class="sheet-back" id="styleBack"></div>
+  <div class="sheet-panel style-panel">
+    <h2 class="sheet-title">تخصيص البطاقة</h2>
+    <div class="st-scroll">
+      <section class="st-sec">
+        <span class="st-lbl">لون الخلفية</span>
+        <div class="st-row st-swatches" id="stBg"></div>
+        <label class="st-custom"><span>لون آخر</span><input type="color" id="stBgPick" value="#FBF3DF"></label>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">خلفيات جاهزة</span>
+        <div class="st-row st-bgs" id="stBgs"></div>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">نقشة إسلامية</span>
+        <div class="st-row st-patterns" id="stPatterns"></div>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">الضباب <b id="stBlurVal">٠</b></span>
+        <input class="st-range" type="range" id="stBlur" min="0" max="14" step="1" value="0">
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">سواد الخلفية <b id="stShadeVal">٠٪</b></span>
+        <input class="st-range" type="range" id="stShade" min="0" max="70" step="5" value="0">
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">الخط</span>
+        <div class="st-row st-ftabs" id="stFontTabs"></div>
+        <div class="st-row st-fonts" id="stFonts"></div>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">حجم الخط <b id="stSizeVal">عادي</b></span>
+        <input class="st-range" type="range" id="stSize" min="-3" max="3" step="1" value="0">
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">لون النص</span>
+        <div class="st-row st-textrow">
+          <button type="button" id="stTextAuto" class="st-chip">تلقائي حسب التباين</button>
+          <label class="st-custom"><span>لون</span><input type="color" id="stTextPick" value="#1E1B2E"></label>
+        </div>
+        <p class="st-note" id="stNote" hidden></p>
+      </section>
+    </div>
+    <div class="st-actions">
+      <button type="button" id="stReset" class="tool-btn">إعادة الضبط</button>
+      <button type="button" id="stDone" class="btn btn-go">تم</button>
+    </div>
   </div>
 </div>
 
@@ -365,9 +417,9 @@
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
-<script src="assets/js/app.js?v=15"></script>
-<script defer src="assets/js/notif.js?v=15"></script>
-<script src="assets/js/ilm.js?v=15"></script>
+<script src="assets/js/app.js?v=17"></script>
+<script defer src="assets/js/notif.js?v=17"></script>
+<script src="assets/js/ilm.js?v=17"></script>
 <script>
 /* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
    (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة
