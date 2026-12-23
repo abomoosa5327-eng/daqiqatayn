@@ -886,7 +886,7 @@
     ensureCardBg();
     applyCardStyle();
     saveCardStyle();
-    if (!stage.hidden) fitFaida();
+    if (!stage.hidden) { fitFaida(); paintLive(current); }
     if (stage && stage.classList.contains('styling')) paintPreview();
   }
 
@@ -902,7 +902,7 @@
     styleSnapshot = snapStyle();
     renderStyleUI();
     styleSheet.hidden = false;
-    if (stage) stage.classList.add('styling');
+    if (stage) { stage.classList.add('styling'); stage.classList.remove('showing-live'); }
     paintPreview();
     document.body.classList.add('lock');
     /* المعاينة: البطاقة بتاخد طولها الطبيعي (فالنص بيتوزّع زي الحقيقة) وبنصغّرها بصريًا */
@@ -932,6 +932,7 @@
     if (!styleSheet) return;
     styleSheet.hidden = true;
     if (stage) stage.classList.remove('styling');
+    paintLive(current);
     if (stage && stage.hidden) document.body.classList.remove('lock');
     if (!stage.hidden) { fitFaida(); setTimeout(function () { if (!stage.hidden) fitFaida(); }, 320); }
   }
@@ -1119,7 +1120,17 @@
     actions.hidden = false;
     sfxCard();
     fitFaida();
-    setTimeout(function () { if (!stage.hidden) fitFaida(); }, 140);
+    paintLive(d);
+    setTimeout(function () { if (!stage.hidden) { fitFaida(); paintLive(current); } }, 140);
+  }
+
+  /* البطاقة اللي على الشاشة = نفس كانفس الصورة المحفوظة (نفس النقاط والألوان) */
+  function paintLive(d) {
+    var cv = $('cardLive');
+    if (!cv || !stage || stage.hidden || !d) return;
+    if (stage.classList.contains('styling')) { stage.classList.remove('showing-live'); return; }
+    try { paintCard(cv, d, CARD_W); } catch (e) { stage.classList.remove('showing-live'); return; }
+    stage.classList.add('showing-live');
   }
 
   /* خطوط البطاقة تتجهز قبل الرسم عشان النص ما يتغيرش شكله بعد ما يبان */
