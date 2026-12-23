@@ -13,7 +13,7 @@ index.html            الصفحة
 assets/css            التنسيقات والخطوط
 assets/js/app.js      الشبكة، فتح البطاقة، الاستوديو، صورة المشاركة
 assets/img            الشعار، رمز الاستجابة السريعة
-data.js               محتوى الفوائد (5763 بطاقة، 19 كتابًا) موزّعة على data/p1..p14.js
+data.js               محتوى الفوائد (5762 بطاقة، 19 كتابًا) موزّعة على data/p1..p14.js
 lib/core.js           منطق التوزيع والحجز (مشترك)
 lib/api.js            نقاط النهاية مرة واحدة: يستخدمها Pages Functions و_worker.js
 functions/api/*.js    ربط رفيع على Cloudflare Pages Functions
