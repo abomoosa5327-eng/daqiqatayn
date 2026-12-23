@@ -221,8 +221,20 @@
   }
 
   /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
+  /* مصدر واحد لقفل تمرير الصفحة: مقفول بس لما العارض أو لوحة التخصيص مفتوحين */
+  function syncLock() {
+    var need = (stage && !stage.hidden) || (styleSheet && !styleSheet.hidden);
+    if (need) document.body.classList.add('lock'); else document.body.classList.remove('lock');
+  }
+  if (typeof MutationObserver === 'function') {
+    var lockMO = new MutationObserver(syncLock);
+    if (stage) lockMO.observe(stage, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    if (styleSheet) lockMO.observe(styleSheet, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  }
+
   function goHomeView() {
     restoreScroll();
+    if (styleSheet && !styleSheet.hidden) closeStyleSheet();   /* ممنوع شيت تخصيص يفضل معلّق */
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
     if (!studioEl.hidden) closeStudio(true);
@@ -231,6 +243,7 @@
     if (!stage.hidden) closeStage(true);
     if (!startEl.hidden && !wheelScreen.hidden) backToChoices();
     showStart();
+    syncLock();
   }
 
   window.addEventListener('popstate', function () {
@@ -269,16 +282,51 @@
     return { title: first, body: body };
   }
   /* نوع البطاقة: آية / حديث / عادي — عشان يتلوّنوا بلونين مختلفين */
+  /* نوع البطاقة: بنلف على نص البطاقة كله، مش أول سطر بس —
+     أي إشارة للنبي ﷺ أو «قال رسول الله» في أي مكان = حديث (ذهبي)،
+     وأي ﴿…﴾ في أي مكان = آية (أخضر). الحديث بيكسب لو الاتنين موجودين. */
   function cardKind(text, title) {
     var t = String(text || '').trim(), h = String(title || '').trim();
     if (/^حديث/.test(h)) return 'hadith';
     if (/^(آية|تدبر)/.test(h)) return 'ayah';
-    var head = t.slice(0, 70), head2 = t.slice(0, 40);
-    if (/رسول الله|ﷺ|صلى الله عليه وسلم|عن النبي/.test(head)) return 'hadith';
-    if (/﴿/.test(head2)) return 'ayah';
+    // حديث: ذكر النبي ﷺ، أو أي تخريج (رواه/أخرجه/صححه/متفق عليه/أسماء المخرّجين)
+    if (/رسول الله|ﷺ|صلى الله عليه وسلم|عن النبي|قال النبي|رواه\s|أخرجه|صححه|حسنه|متفق عليه|الترمذي|أبو\s*داود|النسائي|ابن ماجه|البخاري|رواه مسلم|الألباني/.test(t)) return 'hadith';
+    // آية: ﴿…﴾ أو مرجع سورة زي [النساء: 147] أو (البقرة: 255) — «قال الله تعالى» لوحدها مش دليل
+    if (/﴿/.test(t) || /\[[^\]\n]{0,40}[:\u060C]\s*[٠-٩0-9]+\s*\]/.test(t) || /\([^)\n]{0,40}[:\u060C]\s*[٠-٩0-9]+\s*\)/.test(t)) return 'ayah';
     return '';
   }
+  /* كشف بنية السؤال/الجواب: «س:» و«ج:» بأشكالها (س :، س/، س：) في أول السطر.
+     بنفصل وننسّق بس — النص نفسه ما بيتغيرش ولا كلمة، والعلامات بتفضل مكانها. */
+  function qaSegments(text) {
+    var t = String(text || '');
+    var re = /(^|\n)[ \t]*([سج])[ \t]*[:：\/][ \t]*/g, m, marks = [];
+    while ((m = re.exec(t))) {
+      marks.push({ idx: m.index + m[1].length, k: m[2] === 'س' ? 'q' : 'a' });
+    }
+    if (marks.length < 2 || marks[0].k !== 'q') return [{ k: '', t: t }];
+    var segs = [], i;
+    if (marks[0].idx > 0) {
+      var pre = t.slice(0, marks[0].idx).replace(/\s+$/, '');
+      if (pre) segs.push({ k: '', t: pre });
+    }
+    for (i = 0; i < marks.length; i++) {
+      var a = marks[i].idx, b = (i + 1 < marks.length) ? marks[i + 1].idx : t.length;
+      var piece = t.slice(a, b).replace(/\s+$/, '');
+      if (piece) segs.push({ k: marks[i].k, t: piece });
+    }
+    return segs.length > 1 ? segs : [{ k: '', t: t }];
+  }
+
   function faidaHTML(text) {
+    var segs = qaSegments(text);
+    if (segs.length < 2) return faidaInline(segs[0].t);
+    return segs.map(function (sg) {
+      var cls = sg.k === 'q' ? 'qa-q' : (sg.k === 'a' ? 'qa-a' : 'qa-pre');
+      return '<span class="' + cls + '">' + faidaInline(sg.t) + '</span>';
+    }).join(' ');   /* مسافة بين الكتل عشان النص يفضل حرفي لو اتنقل */
+  }
+
+  function faidaInline(text) {
     var out = esc(text);
     out = out.replace(/﴿([^﴾]{0,400})﴾/g, '<span class="q">﴿$1﴾</span>');
     out = out.replace(/«([^»]{0,300})»/g, '<span class="q">«$1»</span>');
@@ -842,8 +890,16 @@
     if (stage && stage.classList.contains('styling')) paintPreview();
   }
 
+  /* لقطة من الشكل الحالي وقت فتح اللوحة: «إلغاء/رجوع» بيرجّعها زي ما كانت */
+  var styleSnapshot = null;
+  function snapStyle() {
+    var o = {};
+    for (var k in cardStyle) if (Object.prototype.hasOwnProperty.call(cardStyle, k)) o[k] = cardStyle[k];
+    return o;
+  }
   function openStyleSheet() {
     if (!styleSheet) return;
+    styleSnapshot = snapStyle();
     renderStyleUI();
     styleSheet.hidden = false;
     if (stage) stage.classList.add('styling');
@@ -862,7 +918,15 @@
   if (styleSheet) styleSheet.addEventListener('transitionend', function () {
     if (stage && !stage.hidden && stage.classList.contains('styling')) fitPreview();
   });
-  function closeStyleSheet() {
+  function closeStyleSheet(revert) {
+    if (revert && styleSnapshot) {
+      var snap = styleSnapshot;
+      styleSnapshot = null;
+      for (var sk in snap) if (Object.prototype.hasOwnProperty.call(snap, sk)) cardStyle[sk] = snap[sk];
+      try { refreshCardStyle(); renderStyleUI(); } catch (e) {}
+    } else {
+      styleSnapshot = null;
+    }
     if (cardPreview) cardPreview.hidden = true;
     if (card) { card.style.transform = ''; card.style.marginBottom = ''; }
     if (!styleSheet) return;
@@ -873,8 +937,8 @@
   }
 
   if (cardStyleBtn) cardStyleBtn.addEventListener('click', function () { sfxTap(); openStyleSheet(); });
-  if (styleBack) styleBack.addEventListener('click', closeStyleSheet);
-  if (stDone) stDone.addEventListener('click', function () { sfxTap(); closeStyleSheet(); });
+  if (styleBack) styleBack.addEventListener('click', function () { closeStyleSheet(true); });
+  if (stDone) stDone.addEventListener('click', function () { sfxTap(); closeStyleSheet(false); });
   if (stReset) stReset.addEventListener('click', function () {
     sfxTap();
     cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0, stroke: '', strokeW: 0 };
@@ -1188,6 +1252,31 @@
       });
       flush();
     });
+    /* تصحيح أخير: بنقيس عرض السطر بالظبط زي الرسم (نفس الخطوط)، ولو زاد عن المسموح
+       بننزّل آخر كلمة للسطر اللي بعده — عشان مفيش كلمة تتقطع ولا حرف يتقص */
+    function lineW(line) {
+      var w = 0;
+      for (var i = 0; i < line.length; i++) { ctx.font = fontFn(line[i].q); w += ctx.measureText(line[i].t).width; }
+      return w;
+    }
+    for (var li = 0; li < lines.length; li++) {
+      var guard = 0;
+      while (lines[li] && lines[li].length && lineW(lines[li]) > maxW && guard++ < 60) {
+        var last = lines[li][lines[li].length - 1];
+        var parts = last.t.split(' ');
+        if (parts.length < 2) {
+          if (lines[li].length === 1) break;
+          lines[li].pop();
+          if (!lines[li + 1]) lines[li + 1] = [];
+          lines[li + 1].unshift(last);
+          continue;
+        }
+        var word = parts.pop();
+        last.t = parts.join(' ');
+        if (!lines[li + 1]) lines[li + 1] = [];
+        lines[li + 1].unshift({ t: word, q: last.q });
+      }
+    }
     return lines;
   }
 
@@ -1198,6 +1287,8 @@
       var total = 0, i;
       for (i = 0; i < line.length; i++) { ctx.font = fontFn(line[i].q); total += ctx.measureText(line[i].t).width; }
       var x = W / 2 + total / 2;
+      var margin = W * 0.055;
+      if (x - total < margin) x = margin + total;
       var y = y0 + idx * lh;
       for (i = 0; i < line.length; i++) {
         ctx.font = fontFn(line[i].q);
@@ -1251,25 +1342,36 @@
     var maxTextH = baseH - TOP - BOT;
 
     ctx.font = fnt.w + ' ' + (40 * s) + 'px ' + fnt.css;
+    /* س/ج: بنقسم النص لكتل (سؤال/جواب) وبنحسب ارتفاعهم مع المسافة بينهم */
+    var qaSegs = qaSegments(bodyC);
+    var QGAP = 0.42;
+    function layoutQa(sz) {
+      var blocks = [], total = 0;
+      for (var bi = 0; bi < qaSegs.length; bi++) {
+        var sg = qaSegs[bi];
+        ctx.font = fnt.w + ' ' + sz + 'px ' + fnt.css;
+        var ls = buildLines(ctx, sg.t, maxW, null, function (isQ) {
+          return isQ ? ('700 ' + (sz * 1.18) + 'px ' + qFam) : (fnt.w + ' ' + sz + 'px ' + fnt.css);
+        });
+        blocks.push({ k: sg.k, lines: ls });
+        total += ls.length;
+      }
+      return { blocks: blocks, lines: total };
+    }
     var chosen = null;
     for (var i = 0; i < sizes.length; i++) {
-      ctx.font = fnt.w + ' ' + (sizes[i] * s) + 'px ' + fnt.css;
       var sz = sizes[i] * s;
-      var lines = buildLines(ctx, bodyC, maxW, null, function (isQ) {
-        return isQ ? ('700 ' + (sz * 1.18) + 'px ' + qFam) : (fnt.w + ' ' + sz + 'px ' + fnt.css);
-      });
-      if (lines.length * sizes[i] * s * LH <= maxTextH) { chosen = { size: sz, lines: lines }; break; }
+      var lay = layoutQa(sz);
+      var need = lay.lines * sz * LH + (lay.blocks.length - 1) * sz * LH * QGAP;
+      if (need <= maxTextH) { chosen = { size: sz, blocks: lay.blocks, lines: lay.lines }; break; }
     }
     var H = baseH;
     if (!chosen) {
       var fs = sizes[sizes.length - 1] * s;
-      ctx.font = fnt.w + ' ' + fs + 'px ' + fnt.css;
-      var ls = buildLines(ctx, bodyC, maxW, null, function (isQ) {
-        return isQ ? ('700 ' + (fs * 1.18) + 'px ' + qFam) : (fnt.w + ' ' + fs + 'px ' + fnt.css);
-      });
-      var need = ls.length * fs * LH;
-      H = Math.ceil(TOP + need + BOT + 60 * s);
-      chosen = { size: fs, lines: ls };
+      var lay2 = layoutQa(fs);
+      var need2 = lay2.lines * fs * LH + (lay2.blocks.length - 1) * fs * LH * QGAP;
+      H = Math.ceil(TOP + need2 + BOT + 60 * s);
+      chosen = { size: fs, blocks: lay2.blocks, lines: lay2.lines };
     }
     H = Math.round(H);
 
@@ -1327,17 +1429,25 @@
 
     // نص الفائدة — Almarai ExtraBold، وحجم تلقائي بلا قص
     var lh = chosen.size * LH;
-    var blockH = chosen.lines.length * lh;
+    var gapPx = chosen.size * LH * QGAP;
+    var blockH = chosen.lines * lh + (chosen.blocks.length - 1) * gapPx;
     var areaH = H - TOP - BOT;
     var y = TOP + Math.max(0, (areaH - blockH) / 2) + chosen.size;
     var inkCss = rgbCss(ink);
+    var qInk = isLightInk(ink) ? '#FFFDF7' : '#0B3A6C';
     var srgb2 = strokeRgb();
     ctx.lineJoin = 'round';
-    drawRuns(ctx, chosen.lines, W, y, lh,
-      function (isQ) { return isQ ? quoteCol : inkCss; },
-      function (isQ) { return isQ ? ('700 ' + (chosen.size * 1.18) + 'px ' + qFam) : (fnt.w + ' ' + chosen.size + 'px ' + fnt.css); },
-      srgb2 ? rgbCss(srgb2) : null,
-      Math.max(1, cardStyle.strokeW * s * 1.6));
+    for (var bj = 0; bj < chosen.blocks.length; bj++) {
+      var blk = chosen.blocks[bj];
+      var blkCol = blk.k === 'q' ? qInk : inkCss;
+      var blkW = blk.k === 'q' ? '800' : fnt.w;
+      drawRuns(ctx, blk.lines, W, y, lh,
+        (function (col) { return function (isQ) { return isQ ? quoteCol : col; }; })(blkCol),
+        (function (wt) { return function (isQ) { return isQ ? ('700 ' + (chosen.size * 1.18) + 'px ' + qFam) : (wt + ' ' + chosen.size + 'px ' + fnt.css); }; })(blkW),
+        srgb2 ? rgbCss(srgb2) : null,
+        Math.max(1, cardStyle.strokeW * s * 1.6));
+      y += blk.lines.length * lh + gapPx;
+    }
 
     // المصدر
     if (sLines) {
@@ -1427,6 +1537,7 @@
   /* إغلاق البطاقة: يرجع للرئيسية زي زر الرجوع، ولو الرجوع ما اشتغلش لأي سبب نقفلها على طول */
   function requestCloseCard() {
     if (stage.hidden) return;
+    if (styleSheet && !styleSheet.hidden) { closeStyleSheet(); return; }   /* خطوة واحدة: اقفل الشيت الأول */
     if (backToStudio) {
       backToStudio = false;
       stage.classList.remove('on');
@@ -1434,6 +1545,12 @@
       actions.hidden = false;
       if (document.body.classList.contains('lock')) document.body.classList.remove('lock');
       studioEl.hidden = false;
+      if (studioReturn) {
+        var r = studioReturn; studioReturn = null;
+        openStudioView(r.i);
+        requestAnimationFrame(function () { studioScroll.scrollTop = r.top; });
+        setTimeout(function () { studioScroll.scrollTop = r.top; }, 80);
+      }
       return;
     }
     navHome();
@@ -1686,12 +1803,14 @@
   });
 
   /* ---------- تخصيص البطاقة من داخل «كل البطاقات» ---------- */
-  var backToStudio = false;
+  var backToStudio = false, studioReturn = null;
   function customizeStudioCard() {
     var idx = (typeof studioViewIndex === 'number' && studioData && studioData.length) ? studioViewIndex : 0;
     var d = studioCard(idx);
     if (!d) return;
     backToStudio = true;
+    d.pos = idx + 1;
+    studioReturn = { i: idx, top: studioScroll.scrollTop };
     if (!studioView.hidden) closeStudioView();
     studioEl.hidden = true;
     if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
@@ -2507,18 +2626,34 @@
   function buildStudio() {
     var frag = document.createDocumentFragment();
     for (var i = 0; i < studioData.length; i++) {
+      var c0 = studioData[i] || [];
+      var txt0 = String(c0[1] || '');
+      var kind0 = cardKind(txt0, '');
       var fig = document.createElement('figure');
-      fig.className = 'studio-item';
+      fig.className = 'studio-item' + (kind0 ? ' kind-' + kind0 : '');
       fig.setAttribute('data-i', i);
       fig.setAttribute('tabindex', '0');
       fig.setAttribute('role', 'button');
       fig.setAttribute('aria-label', 'افتح البطاقة رقم ' + ar(i + 1));
+      /* تقدير الارتفاع من طول النص عشان الكارت ما يقفزش لما النص يتحمّل */
+      var est = 52 + Math.ceil(txt0.replace(/\s+/g, ' ').length / 21) * 18.6;
+      fig.style.minHeight = Math.max(120, Math.min(760, Math.round(est))) + 'px';
       var face = document.createElement('div');
       face.className = 'studio-face';
+      var head = document.createElement('div');
+      head.className = 'studio-head';
       var no = document.createElement('span');
       no.className = 'studio-no';
       no.textContent = ar(i + 1);
-      fig.appendChild(no);
+      var pen = document.createElement('button');
+      pen.type = 'button';
+      pen.className = 'studio-pen';
+      pen.setAttribute('data-pen', String(i));
+      pen.setAttribute('aria-label', 'تخصيص البطاقة رقم ' + ar(i + 1));
+      pen.innerHTML = '&#9998;';
+      head.appendChild(no);
+      head.appendChild(pen);
+      fig.appendChild(head);
       fig.appendChild(face);
       frag.appendChild(fig);
     }
@@ -2632,10 +2767,13 @@
       t.textContent = sp.title;
       face.appendChild(t);
     }
-    var b = document.createElement('span');
-    b.className = 'sf-b';
-    b.textContent = sp.body || full;
-    face.appendChild(b);
+    var segs = qaSegments(sp.body || full);
+    segs.forEach(function (sg) {
+      var el = document.createElement('span');
+      el.className = sg.k === 'q' ? 'sf-q' : (sg.k === 'a' ? 'sf-a' : 'sf-b');
+      el.textContent = sg.t;
+      face.appendChild(el);
+    });
     fig.dataset.filled = '1';
   }
 
@@ -2690,6 +2828,14 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sweepThumbs(); });
 
   studioScroll.addEventListener('click', function (e) {
+    var pen = e.target.closest('[data-pen]');
+    if (pen && studioData) {
+      e.preventDefault(); e.stopPropagation();
+      studioViewIndex = +pen.getAttribute('data-pen');
+      if (!studioView.hidden) closeStudioView(true);
+      customizeStudioCard();
+      return;
+    }
     var fig = e.target.closest('.studio-item');
     if (!fig || !studioData) return;
     sfxTap();

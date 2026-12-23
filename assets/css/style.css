@@ -141,10 +141,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stage-back{position:absolute;inset:0;background:rgba(11,30,54,.55);backdrop-filter:blur(6px);opacity:0;transition:opacity .28s ease}
 .stage.on .stage-back{opacity:1}
 .stage.closing .stage-back{opacity:1;transition:none}
-.stage-wrap{position:relative;width:min(480px,100%);display:flex;flex-direction:column;gap:10px;align-items:center}
+.stage-wrap{position:relative;width:min(480px,100%);display:flex;flex-direction:column;gap:10px;align-items:center;
+  max-height:calc(100dvh - 24px);min-height:0}
+.stage-wrap > .card,.stage-wrap > .card-preview{flex:0 1 auto;min-height:0}
+.stage:not(.styling) .stage-wrap{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.stage.styling .stage-wrap{overflow:visible}
 /* شريط الأزرار ثابت تحت الشاشة والبطاقة هي اللي بتتمرّر فوقه */
+/* الشريط تحت الكارت في التدفق الطبيعي — الكارت هو اللي بيتسكرول، فمفيش أي تداخل */
 .stage-foot{
-  position:sticky;bottom:0;z-index:9;width:100%;display:flex;flex-direction:column;
+  position:relative;z-index:9;width:100%;display:flex;flex-direction:column;flex:0 0 auto;
   align-items:center;gap:10px;padding:8px 0 6px;
   background:linear-gradient(180deg,rgba(11,30,54,0) 0%,rgba(11,30,54,.10) 55%,rgba(11,30,54,.20) 100%);
 }
@@ -177,6 +182,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .rule{flex:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(196,154,82,.75),transparent);margin:2px 0 10px}
 
+/* س/ج: السؤال سطر بارز، والجواب كتلة مستقلة بمسافة واضحة */
+.faida .qa-q{display:block;font-weight:800;color:#0B3A6C}
+.faida .qa-a{display:block;margin-top:.42em}
+.faida .qa-pre{display:block;margin-bottom:.3em}
+.card.light-ink .faida .qa-q{color:#FFFDF7}
 .faida{
   font-family:var(--f-faida);font-weight:800;
   font-size:20px;line-height:1.9;color:var(--ink);
@@ -819,18 +829,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- «كل البطاقات»: شبكة صور زي معرض الصور ---------- */
 .studio-scroll{
-  display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:9px;align-items:flex-start;
+  display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:9px;align-items:stretch;
   padding:9px 8px calc(18px + env(safe-area-inset-bottom));
 }
 @media (min-width:560px){ .studio-scroll{gap:10px} }
-.studio-item{position:relative;flex:0 0 auto;width:calc((100% - 9px) / 2);height:auto;aspect-ratio:4/5;
+.studio-item{position:relative;flex:0 0 auto;width:calc((100% - 9px) / 2);height:auto;aspect-ratio:auto;min-height:120px;
   border-radius:14px;border-width:1px;box-shadow:0 3px 10px rgba(11,30,54,.10);overflow:hidden;
   background:linear-gradient(170deg,#FFFDF7 0%,#FBF3DF 100%);padding:9px 8px 7px;display:flex;flex-direction:column}
 @media (min-width:560px){ .studio-item{width:calc((100% - 20px) / 3)} }
 @media (min-width:760px){ .studio-item{width:calc((100% - 30px) / 4)} }
-.studio-face{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;text-align:center}
+.studio-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:0 0 auto;margin-bottom:2px}
+.studio-pen{width:20px;height:20px;flex:0 0 auto;border-radius:50%;border:1px solid var(--paper-edge);
+  background:rgba(255,252,244,.92);color:var(--green);font-size:11px;line-height:1;display:grid;place-items:center;padding:0}
+.studio-pen:active{transform:scale(.94)}
+.sf-q{display:block;font-size:12px;font-weight:800;color:#0B3A6C;line-height:1.55}
+.sf-a{display:block;font-size:12px;font-weight:700;color:#1E1B2E;line-height:1.55;margin-top:6px}
+.studio-item.kind-ayah{border-color:#9CCDB2;box-shadow:inset 0 3px 0 0 #14502F,0 3px 10px rgba(11,30,54,.10)}
+.studio-item.kind-hadith{border-color:#E3C892;box-shadow:inset 0 3px 0 0 #7A4E0C,0 3px 10px rgba(11,30,54,.10)}
+.studio-face{flex:1 1 auto;min-height:0;overflow:visible;display:flex;flex-direction:column;gap:4px;text-align:center}
 .sf-t{font-size:12.5px;font-weight:800;color:#0A5A36;line-height:1.35}
-.sf-b{font-size:12px;font-weight:700;color:#1E1B2E;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;word-break:break-word}
+.sf-b{font-size:12px;font-weight:700;color:#1E1B2E;line-height:1.55;display:block;overflow:visible;word-break:break-word}
 .studio-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .studio-item img{border-radius:11px}
 .studio-no{font-size:9.5px;padding:0 6px;margin-bottom:2px}
