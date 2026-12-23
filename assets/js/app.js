@@ -255,6 +255,29 @@
   }
 
   /* ---------- عرض البطاقة ---------- */
+  /* عنوان البطاقة: أول سطر لو كان قصير ومفيهوش علامة نهاية (زي «فائدة» أو «هكذا كانوا») */
+  function splitTitle(text) {
+    var t = String(text || '');
+    var i = t.indexOf('\n');
+    if (i <= 0) return { title: '', body: t };
+    var first = t.slice(0, i).trim();
+    if (!first || first.length > 42) return { title: '', body: t };
+    if (/[.؟!،:؛]$/.test(first)) return { title: '', body: t };
+    if (first.split(/\s+/).length > 5) return { title: '', body: t };
+    var body = t.slice(i + 1).replace(/^\s+/, '');
+    if (body.length < 12) return { title: '', body: t };
+    return { title: first, body: body };
+  }
+  /* نوع البطاقة: آية / حديث / عادي — عشان يتلوّنوا بلونين مختلفين */
+  function cardKind(text, title) {
+    var t = String(text || '').trim(), h = String(title || '').trim();
+    if (/^حديث/.test(h)) return 'hadith';
+    if (/^(آية|تدبر)/.test(h)) return 'ayah';
+    var head = t.slice(0, 70), head2 = t.slice(0, 40);
+    if (/رسول الله|ﷺ|صلى الله عليه وسلم|عن النبي/.test(head)) return 'hadith';
+    if (/﴿/.test(head2)) return 'ayah';
+    return '';
+  }
   function faidaHTML(text) {
     var out = esc(text);
     out = out.replace(/﴿([^﴾]{0,400})﴾/g, '<span class="q">﴿$1﴾</span>');
@@ -384,6 +407,23 @@
     }
   })();
 
+  /* تعديل نص البطاقة من المستخدم — محفوظ على الجهاز لكل بطاقة */
+  var TEXT_KEY = 'dq-text-edits';
+  var textEdit = {};
+  try { var _te = localStorage.getItem(TEXT_KEY); if (_te) textEdit = JSON.parse(_te) || {}; } catch (e) { textEdit = {}; }
+  function cardKey(d) {
+    if (!d) return '';
+    if (typeof d.id === 'number') return 'i' + d.id;
+    if (d.pos) return 'p' + d.pos + '-' + (d.book || 0);
+    return '';
+  }
+  function cardText(d) {
+    var k = cardKey(d);
+    var v = k && textEdit[k];
+    return (typeof v === 'string' && v.trim()) ? v : (d && d.text) || '';
+  }
+  function saveTextEdit() { try { localStorage.setItem(TEXT_KEY, JSON.stringify(textEdit)); } catch (e) {} }
+
   var cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0, stroke: '', strokeW: 0 };
   loadCardStyle();
 
@@ -499,7 +539,7 @@
     return c;
   }
   function rgbCss(rgb) { return 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'; }
-  function sizeMult() { return [0.82, 0.9, 0.96, 1, 1.06, 1.13, 1.2][cardStyle.size + 3] || 1; }
+  function sizeMult() { return [0.7, 0.8, 0.9, 1, 1.12, 1.28, 1.45][cardStyle.size + 3] || 1; }
 
   function applyCardStyle() {
     if (!card) return;
@@ -512,6 +552,8 @@
     card.style.setProperty('--navy', light ? '#FFFDF7' : '#0B3A6C');
     card.style.setProperty('--ink-soft', light ? 'rgba(255,253,247,.82)' : '#4A4556');
     card.style.setProperty('--green-deep', light ? '#E7C97A' : '#14502F');
+    card.style.setProperty('--q-ayah', light ? '#9FE0BC' : '#14502F');
+    card.style.setProperty('--q-hadith', light ? '#F0D49A' : '#7A4E0C');
     card.style.setProperty('--f-faida', f.css);
     card.style.setProperty('--f-weight', String(f.w));
     var srgb = strokeRgb();
@@ -554,11 +596,47 @@
     ctx.restore();
   }
 
+  /* ---------- ستايلات محفوظة ---------- */
+  var PRESET_KEY = 'dq-card-presets';
+  var presets = [];
+  try { var _pp = localStorage.getItem(PRESET_KEY); if (_pp) presets = JSON.parse(_pp) || []; } catch (e) { presets = []; }
+  function savePresets() { try { localStorage.setItem(PRESET_KEY, JSON.stringify(presets)); } catch (e) {} }
+  function applyPreset(p) {
+    if (!p || !p.style) return;
+    var st = p.style;
+    cardStyle = {
+      bg: isHex(st.bg) ? st.bg : '', text: isHex(st.text) ? st.text : '', font: fontById(st.font).id,
+      pat: PAT_URI[st.pat] ? st.pat : '', img: BG_BY_ID[st.img] ? st.img : '',
+      blur: Math.max(0, Math.min(14, parseInt(st.blur, 10) || 0)),
+      shade: Math.max(0, Math.min(70, parseInt(st.shade, 10) || 0)),
+      size: Math.max(-3, Math.min(3, parseInt(st.size, 10) || 0)),
+      stroke: isHex(st.stroke) ? st.stroke : '',
+      strokeW: Math.max(0, Math.min(6, parseInt(st.strokeW, 10) || 0))
+    };
+    ensureCardBg();
+    refreshCardStyle();
+    renderStyleUI();
+  }
+  function renderPresets() {
+    if (!stPresets) return;
+    var html = '';
+    for (var i = 0; i < presets.length; i++) {
+      var p = presets[i];
+      var sw = (p.style && (p.style.bg || '#FBF3DF')) || '#FBF3DF';
+      html += '<span class="st-preset"><span class="st-preset-dot" style="--sw:' + sw + '"></span>' +
+        '<button type="button" class="st-preset-apply" data-preset="' + i + '" style="border:0;background:transparent;font:inherit;color:inherit">' + esc(p.name) + '</button>' +
+        '<button type="button" class="st-preset-x" data-del="' + i + '" aria-label="حذف">×</button></span>';
+    }
+    if (!html) html = '<span class="st-hint-mini">مفيش ستايلات محفوظة لسه — ظبط الشكل ودوس «حفظ هذا الستايل».</span>';
+    stPresets.innerHTML = html;
+  }
+
   /* ---------- لوحة التخصيص ---------- */
   var styleSheet = $('styleSheet'), styleBack = $('styleBack');
   var stBg = $('stBg'), stBgPick = $('stBgPick'), stPatterns = $('stPatterns');
   var stBgs = $('stBgs'), stFontTabs = $('stFontTabs');
   var stPalette = $('stPalette'), stStroke = $('stStroke'), stStrokeW = $('stStrokeW'), stStrokeVal = $('stStrokeVal');
+  var stText = $('stText'), stTextReset = $('stTextReset'), stPresets = $('stPresets'), stSavePreset = $('stSavePreset');
   var STROKE_COLORS = ['#FFFDF7', '#141220', '#C49A52', '#0B3A6C', '#14502F'];
   var PALETTE = ['#1E1B2E', '#FFFDF7', '#0B3A6C', '#14502F', '#7A1F2B', '#4A2A12', '#3B2A5A', '#FBF3DF'];
   var stBlur = $('stBlur'), stBlurVal = $('stBlurVal');
@@ -654,6 +732,8 @@
       }
       stStroke.innerHTML = sh;
     }
+    if (stText) { stText.value = current ? cardText(current) : ''; if (window.__growText) window.__growText(); }
+    renderPresets();
     if (stStrokeW) stStrokeW.value = cardStyle.strokeW;
     if (stStrokeVal) stStrokeVal.textContent = cardStyle.stroke && cardStyle.strokeW ? (ar(cardStyle.strokeW) + 'px') : 'بدون';
     contrastNote();
@@ -708,6 +788,50 @@
     if (typeof renderStudioView === 'function' && studioView && !studioView.hidden) renderStudioView();
   }
 
+  /* مقياس معاينة التخصيص: البطاقة تفضل كاملة والنص كامل، وبنصغّرها عشان تبان فوق اللوحة */
+  function fitPreview() {
+    if (!stage || !card) return;
+    if (!stage.classList.contains('styling')) { card.style.transform = ''; card.style.marginBottom = ''; return; }
+    card.style.transform = 'none'; card.style.marginBottom = '';
+    var pnl = document.querySelector('.style-panel');
+    if (!pnl) { return; }
+    var pt = pnl.getBoundingClientRect().top;
+    var ct = card.getBoundingClientRect().top;
+    var h = card.getBoundingClientRect().height || 1;
+    var avail = Math.max(160, Math.round(pt - ct - 10));
+    var k = Math.max(0.30, Math.min(1, avail / h));
+    card.style.transform = 'scale(' + k.toFixed(3) + ')';
+    card.style.marginBottom = '-' + Math.round(h * (1 - k)) + 'px';
+    /* تصحيح: لو البطاقة لسه داخلة تحت اللوحة (خطوط/صور بتحمّل بعد القياس) */
+    for (var i = 0; i < 8; i++) {
+      var cb = card.getBoundingClientRect();
+      var limit = pnl.getBoundingClientRect().top - 6;
+      if (cb.bottom <= limit) break;
+      k = Math.max(0.30, k - 0.025);
+      card.style.transform = 'scale(' + k.toFixed(3) + ')';
+      card.style.marginBottom = '-' + Math.round(h * (1 - k)) + 'px';
+    }
+  }
+  window.addEventListener('resize', fitPreview);
+  window.__fitPreview = fitPreview;
+  /* لو محتوى البطاقة اتغيّر بعد القياس (خط/صورة بتحمّل) نعيد الضبط */
+  if (window.ResizeObserver && card) {
+    var roBusy = false;
+    var ro = new ResizeObserver(function () {
+      if (roBusy) return;
+      if (!stage || stage.hidden || !stage.classList.contains('styling')) return;
+      roBusy = true;
+      requestAnimationFrame(function () { fitPreview(); roBusy = false; });
+    });
+    ro.observe(card);
+    var pnlObs = document.querySelector('.style-panel');
+    if (pnlObs) ro.observe(pnlObs);
+  }
+
+  if (card) card.addEventListener('transitionend', function (e) {
+    if (e && e.propertyName === 'max-height' && !stage.hidden) fitFaida();
+  });
+
   function refreshCardStyle() {
     ensureCardFont();
     ensureCardBg();
@@ -722,9 +846,21 @@
     styleSheet.hidden = false;
     if (stage) stage.classList.add('styling');
     document.body.classList.add('lock');
-    setTimeout(function () { if (!stage.hidden) fitFaida(); }, 280);
+    /* المعاينة: البطاقة بتاخد طولها الطبيعي (فالنص بيتوزّع زي الحقيقة) وبنصغّرها بصريًا */
+    [0, 120, 260, 420, 700].forEach(function (ms) {
+      setTimeout(function () { if (!stage.hidden) { fitFaida(); fitPreview(); if (window.__growText) window.__growText(); } }, ms);
+    });
+    /* متابعة قصيرة لحد ما حركة اللوحة والخطوط تستقر */
+    var ticks = 0, iv = setInterval(function () {
+      if (!styleSheet || styleSheet.hidden || stage.hidden || ++ticks > 12) { clearInterval(iv); return; }
+      fitPreview();
+    }, 120);
   }
+  if (styleSheet) styleSheet.addEventListener('transitionend', function () {
+    if (stage && !stage.hidden && stage.classList.contains('styling')) fitPreview();
+  });
   function closeStyleSheet() {
+    if (card) { card.style.transform = ''; card.style.marginBottom = ''; }
     if (!styleSheet) return;
     styleSheet.hidden = true;
     if (stage) stage.classList.remove('styling');
@@ -802,6 +938,56 @@
     if (cardStyle.strokeW && !cardStyle.stroke) cardStyle.stroke = '#FFFDF7';
     refreshCardStyle(); renderStyleUI();
   });
+  var textT = 0;
+  function growText() {
+    if (!stText) return;
+    stText.style.height = 'auto';
+    var max = Math.round(window.innerHeight * 0.34);
+    stText.style.height = Math.min(stText.scrollHeight + 4, max) + 'px';
+  }
+  window.__growText = growText;
+  if (stText) stText.addEventListener('input', function () {
+    if (!current) return;
+    var k = cardKey(current), v = this.value;
+    clearTimeout(textT);
+    textT = setTimeout(function () {
+      if (v.trim()) textEdit[k] = v; else delete textEdit[k];
+      saveTextEdit();
+      try { renderCard(current); } catch (e) {}
+    }, 320);
+  });
+  if (stTextReset) stTextReset.addEventListener('click', function () {
+    if (!current) return;
+    delete textEdit[cardKey(current)];
+    saveTextEdit();
+    if (stText) { stText.value = current.text; if (window.__growText) window.__growText(); }
+    try { renderCard(current); } catch (e) {}
+    toast('رجع النص الأصلي', 1800);
+  });
+  if (stPresets) stPresets.addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      var di = +del.getAttribute('data-del');
+      presets.splice(di, 1); savePresets(); renderPresets();
+      return;
+    }
+    var ap = e.target.closest('[data-preset]');
+    if (ap) {
+      var ai = +ap.getAttribute('data-preset');
+      applyPreset(presets[ai]);
+      toast('اتطبّق الستايل «' + presets[ai].name + '»', 2000);
+    }
+  });
+  if (stSavePreset) stSavePreset.addEventListener('click', function () {
+    var name = '';
+    try { name = window.prompt('اسم الستايل؟', 'ستايل ' + ar(presets.length + 1)); } catch (e) { name = ''; }
+    if (name === null) return;
+    name = (name || '').trim() || ('ستايل ' + ar(presets.length + 1));
+    presets.push({ name: name.slice(0, 24), style: JSON.parse(JSON.stringify(cardStyle)) });
+    if (presets.length > 12) presets.shift();
+    savePresets(); renderPresets();
+    toast('اتحفظ الستايل «' + name + '»', 2200);
+  });
   if (stBlur) stBlur.addEventListener('input', function () {
     cardStyle.blur = parseInt(this.value, 10) || 0;
     stBlurVal.textContent = ar(cardStyle.blur);
@@ -830,7 +1016,12 @@
   });
 
   function renderCard(d) {
-    card.className = 'card';
+    var fullText = cardText(d);
+    var sp = splitTitle(fullText);
+    var bodyText = sp.body;
+    var kind = cardKind(fullText, sp.title);
+    var titleHTML = sp.title ? '<p class="ftitle">' + esc(sp.title) + '</p>' : '';
+    card.className = 'card' + (kind ? ' kind-' + kind : '');
     var srcLine = d.src ? '<div class="src"><span>' + esc(d.src) + '</span></div>' : '';
     var sectLine = d.section ? '<div class="sect">' + esc(d.section) + '</div>' : '';
     var numHTML = d.pos
@@ -844,7 +1035,8 @@
         '<div><div class="nm">دقيقتين</div><span class="sm">فائدة في دقيقتين</span></div>' +
       '</div>' +
       '<div class="rule"></div>' +
-      '<p class="faida">' + faidaHTML(d.text) + '</p>' +
+      titleHTML +
+      '<p class="faida">' + faidaHTML(bodyText) + '</p>' +
       sectLine +
       srcLine +
       '<div class="qrbox">' +
@@ -881,15 +1073,35 @@
     var len = (p.textContent || '').length;
     // سقف الحجم حسب طول النص: القصير مضبوط مش مكبّر
     var cap = len <= 70 ? 26 : len <= 160 ? 24 : len <= 320 ? 21 : len <= 650 ? 18 : len <= 1200 ? 16 : 15;
-    /* حجم المستخدم بيتطبّق في حدود الأمان: لو النص مش هيدخل، الحجم يرجع يصغر تلقائيًا */
-    cap = Math.max(11, Math.round(cap * sizeMult()));
     var MIN = 11, size = cap, guard = 0;
+    /* ١) نجيب الحجم اللي النص يدخل بيه بالظبط (من غير اختيار المستخدم) */
     p.style.fontSize = cap + 'px';
     while (size > MIN && guard++ < 40 && p.scrollHeight > p.clientHeight + 1) {
       size -= 1;
       p.style.fontSize = size + 'px';
     }
+    /* ١ب) لو النص لسه ما دخلش عند أصغر حجم: نضيّق تباعد السطور الأول قبل ما نصغّر أكتر */
+    p.style.lineHeight = '';
+    if (p.scrollHeight > p.clientHeight + 1) {
+      p.style.lineHeight = '1.55';
+      while (size > 8 && guard++ < 80 && p.scrollHeight > p.clientHeight + 1) {
+        size -= 1;
+        p.style.fontSize = size + 'px';
+      }
+    }
+    /* ٢) بعدين نطبّق حجم المستخدم على الحجم المناسب — التكبير بيبان دائمًا،
+       ولو النص طال شوية بيمرّر جوه البطاقة بدل ما يختفي أو يترجع لحجمه */
+    var want = Math.round(size * sizeMult());
+    /* التكبير مسموح لحد ١٣٥٪ من الحجم اللي يدخل، وبعد كده النص يمرّر جوه البطاقة */
+    var userSize = Math.max(8, Math.min(Math.round(size * 1.35), want));
+    if (userSize !== size) p.style.fontSize = userSize + 'px';
     card.classList.toggle('scrolls', p.scrollHeight > p.clientHeight + 2);
+    if (stNote) {
+      var ov = card.classList.contains('scrolls') && cardStyle.size > 0;
+      if (ov) { stNote.textContent = 'النص أطول من مساحة البطاقة بالحجم ده — بيتحرّك جواها، ولو عايزه يبان كله صغّر الحجم شوية.'; stNote.hidden = false; }
+      else if (stNote.dataset.sizeHint) { stNote.hidden = true; }
+      stNote.dataset.sizeHint = ov ? '1' : '';
+    }
     p.scrollTop = 0;
     // نتأكد من علامة التمرير بعد استقرار التخطيط (شريط الأزرار يظهر بعد الرسم)
     setTimeout(function () {
@@ -953,6 +1165,11 @@
       if (!sLines) sLines = [sWrap[0], sWrap.slice(1).join(' ')];
       if (sLines.length > 1) BOT = 404 * s;   // سطرين: مساحة أكبر للتذييل
     }
+    var fullC = cardText(d);
+    var spC = splitTitle(fullC);
+    var bodyC = spC.body;
+    var kindC = cardKind(fullC, spC.title);
+    if (spC.title) TOP += 62 * s;
     var fnt = fontById(cardStyle.font);
     var mult = sizeMult();
     var sizes = [56, 52, 48, 44, 40, 36, 33, 30, 27, 25, 23].map(function (v) { return Math.round(v * mult); });
@@ -963,14 +1180,14 @@
     var chosen = null;
     for (var i = 0; i < sizes.length; i++) {
       ctx.font = fnt.w + ' ' + (sizes[i] * s) + 'px ' + fnt.css;
-      var lines = wrapText(ctx, d.text, maxW);
+      var lines = wrapText(ctx, bodyC, maxW);
       if (lines.length * sizes[i] * s * LH <= maxTextH) { chosen = { size: sizes[i] * s, lines: lines }; break; }
     }
     var H = baseH;
     if (!chosen) {
       var fs = 26 * s;
       ctx.font = fnt.w + ' ' + fs + 'px ' + fnt.css;
-      var ls = wrapText(ctx, d.text, maxW);
+      var ls = wrapText(ctx, bodyC, maxW);
       var need = ls.length * fs * LH;
       H = Math.ceil(TOP + need + BOT + 60 * s);
       chosen = { size: fs, lines: ls };
@@ -1018,6 +1235,16 @@
     ctx.fillStyle = '#C49A52';
     ctx.font = '700 ' + (24 * s) + 'px Tajawal, sans-serif';
     ctx.fillText('فائدة في دقيقتين', W / 2, 408 * s);
+
+    // عنوان البطاقة (لو موجود) بلون نوعها
+    if (spC.title) {
+      var titleColor = kindC === 'ayah' ? (isLightInk(ink) ? '#9FE0BC' : '#14502F')
+        : kindC === 'hadith' ? (isLightInk(ink) ? '#F0D49A' : '#7A4E0C')
+        : (isLightInk(ink) ? '#E7C97A' : '#6A6478');
+      ctx.fillStyle = titleColor;
+      ctx.font = '800 ' + (34 * s) + 'px ' + fnt.css;
+      ctx.fillText(spC.title, W / 2, 470 * s);
+    }
 
     // نص الفائدة — Almarai ExtraBold، وحجم تلقائي بلا قص
     var lh = chosen.size * LH;
@@ -1118,6 +1345,15 @@
   /* إغلاق البطاقة: يرجع للرئيسية زي زر الرجوع، ولو الرجوع ما اشتغلش لأي سبب نقفلها على طول */
   function requestCloseCard() {
     if (stage.hidden) return;
+    if (backToStudio) {
+      backToStudio = false;
+      stage.classList.remove('on');
+      stage.hidden = true;
+      actions.hidden = false;
+      if (document.body.classList.contains('lock')) document.body.classList.remove('lock');
+      studioEl.hidden = false;
+      return;
+    }
     navHome();
     setTimeout(function () {
       if (!stage.hidden && navDepth === 0) closeStage(true);
@@ -1366,6 +1602,31 @@
     if (sheetList) sheetList.scrollTop = 0;
     renderBooks();
   });
+
+  /* ---------- تخصيص البطاقة من داخل «كل البطاقات» ---------- */
+  var backToStudio = false;
+  function customizeStudioCard() {
+    var idx = (typeof studioViewIndex === 'number' && studioData && studioData.length) ? studioViewIndex : 0;
+    var d = studioCard(idx);
+    if (!d) return;
+    backToStudio = true;
+    if (!studioView.hidden) closeStudioView();
+    studioEl.hidden = true;
+    if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
+    stage.hidden = false;
+    actions.hidden = true;
+    card.className = 'card skeleton';
+    card.innerHTML = '<div class="skel-inner"><span class="skel-ring"></span></div>';
+    document.body.classList.add('lock');
+    requestAnimationFrame(function () { stage.classList.add('on'); });
+    cardFonts(d.text).then(function () {
+      current = d;
+      try { renderCard(d); } catch (err) { renderCardError('تعذّر عرض هذه البطاقة.'); }
+      setTimeout(openStyleSheet, 280);
+    });
+  }
+  var studioStyleBtn = $('studioStyle');
+  if (studioStyleBtn) studioStyleBtn.addEventListener('click', function () { sfxTap(); customizeStudioCard(); });
 
   /* ---------- تحرير الحجوزات عند الخروج ---------- */
   window.addEventListener('pagehide', function () {

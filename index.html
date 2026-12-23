@@ -36,9 +36,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css?v=18">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
-<link rel="stylesheet" href="assets/css/notif.css?v=18">
+<link rel="stylesheet" href="assets/css/fonts.css?v=19">
+<link rel="stylesheet" href="assets/css/style.css?v=19">
+<link rel="stylesheet" href="assets/css/notif.css?v=19">
 </head>
 <body>
 <noscript>
@@ -323,6 +323,18 @@
         <div class="st-row st-strokes" id="stStroke"></div>
         <input class="st-range" type="range" id="stStrokeW" min="0" max="6" step="1" value="0">
       </section>
+      <section class="st-sec">
+        <span class="st-lbl">نص البطاقة <b id="stTextHint">تعديل</b></span>
+        <textarea id="stText" class="st-textarea" rows="3" placeholder="اكتب نص البطاقة هنا…"></textarea>
+        <div class="st-row">
+          <button type="button" id="stTextReset" class="tool-btn">استرجاع النص الأصلي</button>
+        </div>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">ستايلات محفوظة</span>
+        <div class="st-row st-presets" id="stPresets"></div>
+        <button type="button" id="stSavePreset" class="btn btn-go st-save-preset">حفظ هذا الستايل</button>
+      </section>
     </div>
     <div class="st-actions">
       <button type="button" id="stReset" class="tool-btn">إعادة الضبط</button>
@@ -335,7 +347,8 @@
   <div class="studio-bar">
     <button id="studioBack" class="studio-back" type="button">رجوع</button>
     <span class="studio-title">كل البطاقات</span>
-    <button id="studioCustom" class="studio-custom" type="button">تخصيص</button>
+    <button id="studioStyle" class="studio-custom studio-style" type="button">تخصيص البطاقة</button>
+    <button id="studioCustom" class="studio-custom" type="button">الكتب</button>
     <span class="studio-count" id="studioCount">—</span>
   </div>
   <div class="studio-scroll" id="studioScroll"></div>
@@ -423,9 +436,9 @@
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
-<script src="assets/js/app.js?v=18"></script>
-<script defer src="assets/js/notif.js?v=18"></script>
-<script src="assets/js/ilm.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script defer src="assets/js/notif.js?v=19"></script>
+<script src="assets/js/ilm.js?v=19"></script>
 <script>
 /* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
    (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة

@@ -179,8 +179,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:2px;
 }
 .card.scrolls .faida{
-  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);
-          mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.35) calc(100% - 18px),transparent 100%);
+          mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.35) calc(100% - 18px),transparent 100%);
 }
 .faida .q{font-family:var(--f-q);font-weight:700;font-size:1.18em;color:var(--green-deep)}
 .faida .num{font-family:var(--f-q);font-weight:700;color:var(--green-deep)}
@@ -1178,6 +1178,7 @@ body{font-size:17px}
   color:var(--green-deep);font-weight:800;font-size:12.5px;line-height:1;
 }
 .studio-custom:active{transform:translateY(2px);box-shadow:none}
+.studio-style{background:#F3E9CF;border-color:#E4D3A6;box-shadow:0 2px 0 #E4D3A6;color:#7A5A2A}
 .studio-bar .studio-title{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
 @media (max-width:370px){
   .studio-bar{gap:7px;padding-inline:8px}
@@ -1212,14 +1213,23 @@ body{font-size:17px}
 }
 .card-shade{position:absolute;inset:0;background:rgba(0,0,0,var(--c-shade,0))}
 .card > *:not(.card-bg){position:relative;z-index:1}
+.ftitle{
+  flex:0 0 auto;margin:0 0 6px;text-align:center;
+  font-family:var(--f-faida);font-weight:800;font-size:14px;line-height:1.5;
+  color:var(--ink-soft);letter-spacing:0;
+}
+.card.kind-ayah .ftitle{color:var(--q-ayah,#14502F)}
+.card.kind-hadith .ftitle{color:var(--q-hadith,#7A4E0C)}
+.card.kind-ayah .faida .q{color:var(--q-ayah,#14502F)}
+.card.kind-hadith .faida .q{color:var(--q-hadith,#7A4E0C)}
 .faida{font-weight:var(--f-weight,800);-webkit-text-stroke:var(--st-w,0) var(--st-c,transparent);paint-order:stroke fill}
 
 /* لوحة التخصيص */
 .style-sheet{z-index:100000 !important}   /* فوق شاشة البطاقة (99999) */
 .style-sheet .sheet-back{background:linear-gradient(to bottom,rgba(11,30,54,0) 0%,rgba(11,30,54,0) 33%,rgba(11,30,54,.45) 47%,rgba(11,30,54,.55) 100%)}
 .style-panel{max-height:54dvh;display:flex;flex-direction:column;gap:10px}
-.st-scroll{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px 2px 4px;flex:1 1 auto;min-height:0}
-.st-sec{display:flex;flex-direction:column;gap:8px}
+.st-scroll{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:10px 2px 6px;flex:1 1 auto;min-height:0;scroll-padding-top:14px}
+.st-sec{display:flex;flex-direction:column;gap:8px;scroll-margin-top:16px}
 .st-lbl{font-size:13px;font-weight:800;color:var(--navy);display:flex;align-items:center;justify-content:space-between}
 .st-lbl b{font-weight:800;color:#7A5A2A;font-size:12.5px}
 .st-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -1246,6 +1256,16 @@ body{font-size:17px}
 .st-palette .st-pcol,.st-strokes .st-scol{width:36px;height:36px;border-radius:11px;border:2px solid rgba(196,154,82,.45);background:var(--sw);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
 .st-palette .st-pcol.on,.st-strokes .st-scol.on{border-color:var(--green);box-shadow:0 0 0 2px rgba(20,80,47,.3)}
 .st-strokes .st-pat-none{width:auto;padding:0 12px;height:36px;border-radius:11px;border:2px solid rgba(196,154,82,.45);background:#FBF5E6}
+.st-presets .st-preset{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:11px;border:2px solid rgba(196,154,82,.45);background:#FBF5E6;font-size:13px;font-weight:800;color:var(--ink)}
+.st-presets .st-preset .st-preset-dot{width:16px;height:16px;border-radius:5px;background:var(--sw);border:1px solid rgba(0,0,0,.12)}
+.st-presets .st-preset .st-preset-x{border:0;background:transparent;color:#A33;font-weight:900;font-size:15px;line-height:1;padding:0 2px}
+.st-save-preset{min-height:46px;margin-top:4px}
+.st-textarea{
+  width:100%;min-height:78px;max-height:38vh;resize:vertical;overflow-y:auto;padding:10px 12px;border-radius:12px;
+  border:2px solid rgba(196,154,82,.45);background:#FBF5E6;color:var(--ink);
+  font-family:var(--f-faida);font-weight:700;font-size:14px;line-height:1.8;
+}
+.st-textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(20,80,47,.18)}
 .st-hint-mini{font-size:11.5px;font-weight:700;color:#7A5A2A}
 .tool-btn-go{background:#EAF5EE;border-color:#CFE7D9;color:var(--green-deep);font-weight:900}
 .st-chip{
@@ -1255,19 +1275,20 @@ body{font-size:17px}
 .st-chip.on{border-color:var(--green);background:#EAF5EE}
 .st-custom{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--ink-soft)}
 .st-custom input[type=color]{width:44px;height:34px;padding:0;border:2px solid rgba(196,154,82,.45);border-radius:10px;background:#fff}
-.st-range{width:100%;accent-color:var(--green);height:30px}
+.st-range{width:100%;accent-color:var(--green);height:30px;direction:ltr}  /* ltr: السحب لليمين = زيادة (RTL كان بيعكس) */
 .st-note{margin:0;font-size:12px;font-weight:800;color:#8A4A12;background:#FFF4DC;border:1px solid #EBCF95;border-radius:10px;padding:8px 10px;line-height:1.6}
 .st-actions{display:flex;gap:8px;flex:0 0 auto}
 .st-actions .tool-btn{flex:0 0 40%}
 .st-actions .btn{flex:1}
 
 /* وقت التخصيص: البطاقة تصغر وتطلع فوق، واللوحة تحت، عشان المستخدم يشوف تغييره لايف */
-.stage.styling{place-items:start center;align-items:start}
+.stage.styling{place-items:start center;align-items:start;pointer-events:none}
 .stage.styling .stage-wrap{justify-content:flex-start;padding-top:4px;gap:4px}
-.stage.styling .card{max-height:42dvh;transition:max-height .25s ease;box-shadow:0 10px 30px rgba(11,30,54,.28)}
+/* المعاينة: البطاقة تفضل بمقاسها الطبيعي (عشان النص يتوزّع زي الحقيقة) وبنصغّرها بصريًا بالـtransform */
+.stage.styling .card{max-height:none;transform-origin:top center;box-shadow:0 10px 30px rgba(11,30,54,.28);transition:none !important}
 .stage.styling .actions,.stage.styling .btn-close,.stage.styling .btn-style{display:none}
 @media (max-height:700px){
-  .stage.styling .card{max-height:36dvh}
+
   .style-panel{max-height:56dvh}
 }
 
