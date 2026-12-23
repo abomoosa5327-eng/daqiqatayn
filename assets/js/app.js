@@ -1218,15 +1218,27 @@
 
   /* تقسيم نص البطاقة لقطع ملوّنة زي الشاشة بالظبط:
      الآيات ﴿…﴾ والأقوال «…» بتاخد لون نوع البطاقة، والباقي لون النص */
+  /* q: 0 = نص عادي، 1 = نص مقتبس (خط القرآن/الحديث)، 2 = تخريج بعد القوس
+     (رواه/أخرجه/صححه...) — التخريج جزء من الجواب: نفس لون المقتبس بخط النص العادي */
+  var TAKHRIJ_RE = /^([\s.،]*)((?:رواه|أخرجه|اخرجه|صححه|حسنه|متفق عليه|رواة|أخرجه|رواه مسلم|رواه البخاري|رواه الترمذي|أبو داود|النسائي|ابن ماجه|البخاري|مسلم|الترمذي)[\s\S]*)$/;
   function quoteRuns(text, quoteColor, quoteFont) {
     var re = /﴿[^﴾]{0,400}﴾|«[^»]{0,300}»/g;
     var out = [], last = 0, m;
     while ((m = re.exec(text))) {
-      if (m.index > last) out.push({ t: text.slice(last, m.index), q: false });
-      out.push({ t: m[0], q: true });
+      if (m.index > last) out.push({ t: text.slice(last, m.index), q: 0 });
+      out.push({ t: m[0], q: 1 });
       last = m.index + m[0].length;
     }
-    if (last < text.length) out.push({ t: text.slice(last), q: false });
+    if (last < text.length) {
+      var tail = text.slice(last);
+      var tm = tail.match(TAKHRIJ_RE);
+      if (tm && tm[2]) {
+        if (tm[1]) out.push({ t: tm[1], q: 0 });
+        out.push({ t: tm[2], q: 2 });
+      } else {
+        out.push({ t: tail, q: 0 });
+      }
+    }
     return out;
   }
 
@@ -1258,6 +1270,24 @@
       var w = 0;
       for (var i = 0; i < line.length; i++) { ctx.font = fontFn(line[i].q); w += ctx.measureText(line[i].t).width; }
       return w;
+    }
+    /* ممنوع كلمة تفضل لوحدها في آخر سطر (زي «الترمذي» بعد «رواه»):
+       بننزّل كلمة كاملة من السطر اللي قبله لحد ما آخر سطر يبقى فيه كلمتين على الأقل */
+    for (var oi = 0; oi < lines.length - 1; oi++) {
+      var guardO = 0;
+      while (lines[oi + 1] && lines[oi + 1].length < 2 && lines[oi] && lines[oi].length > 1 && guardO++ < 40) {
+        var prev = lines[oi];
+        var lastRunP = prev[prev.length - 1];
+        var partsP = lastRunP.t.split(' ');
+        if (partsP.length < 2) {
+          if (prev.length < 2) break;
+          lines[oi + 1].unshift(prev.pop());
+          continue;
+        }
+        var moved = partsP.pop();
+        lastRunP.t = partsP.join(' ');
+        lines[oi + 1].unshift({ t: moved, q: lastRunP.q });
+      }
     }
     for (var li = 0; li < lines.length; li++) {
       var guard = 0;
@@ -1351,7 +1381,7 @@
         var sg = qaSegs[bi];
         ctx.font = fnt.w + ' ' + sz + 'px ' + fnt.css;
         var ls = buildLines(ctx, sg.t, maxW, null, function (isQ) {
-          return isQ ? ('700 ' + (sz * 1.18) + 'px ' + qFam) : (fnt.w + ' ' + sz + 'px ' + fnt.css);
+          return isQ === 1 ? ('700 ' + (sz * 1.02) + 'px ' + qFam) : (fnt.w + ' ' + sz + 'px ' + fnt.css);
         });
         blocks.push({ k: sg.k, lines: ls });
         total += ls.length;
@@ -1440,10 +1470,10 @@
     for (var bj = 0; bj < chosen.blocks.length; bj++) {
       var blk = chosen.blocks[bj];
       var blkCol = blk.k === 'q' ? qInk : inkCss;
-      var blkW = blk.k === 'q' ? '800' : fnt.w;
+      var blkW = blk.k === 'q' ? '800' : '700';
       drawRuns(ctx, blk.lines, W, y, lh,
         (function (col) { return function (isQ) { return isQ ? quoteCol : col; }; })(blkCol),
-        (function (wt) { return function (isQ) { return isQ ? ('700 ' + (chosen.size * 1.18) + 'px ' + qFam) : (wt + ' ' + chosen.size + 'px ' + fnt.css); }; })(blkW),
+        (function (wt) { return function (isQ) { return isQ === 1 ? ('700 ' + (chosen.size * 1.02) + 'px ' + qFam) : (wt + ' ' + chosen.size + 'px ' + fnt.css); }; })(blkW),
         srgb2 ? rgbCss(srgb2) : null,
         Math.max(1, cardStyle.strokeW * s * 1.6));
       y += blk.lines.length * lh + gapPx;
