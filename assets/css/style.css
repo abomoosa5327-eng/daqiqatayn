@@ -136,19 +136,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .foot p{margin:0}
 
 /* ---------- بطاقة مفتوحة ---------- */
-.stage{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:14px}
+.stage{position:fixed;inset:0;z-index:60;display:grid;place-items:center;align-items:safe center;padding:10px 14px 14px;overflow-y:auto;overscroll-behavior:contain}
 .stage[hidden]{display:none}
 .stage-back{position:absolute;inset:0;background:rgba(11,30,54,.55);backdrop-filter:blur(6px);opacity:0;transition:opacity .28s ease}
 .stage.on .stage-back{opacity:1}
 .stage.closing .stage-back{opacity:1;transition:none}
-.stage-wrap{position:relative;width:min(480px,100%);max-height:100dvh;display:flex;flex-direction:column;gap:10px;align-items:center}
+.stage-wrap{position:relative;width:min(480px,100%);display:flex;flex-direction:column;gap:10px;align-items:center}
+/* شريط الأزرار ثابت تحت الشاشة والبطاقة هي اللي بتتمرّر فوقه */
+.stage-foot{
+  position:sticky;bottom:0;z-index:9;width:100%;display:flex;flex-direction:column;
+  align-items:center;gap:10px;padding:8px 0 6px;
+  background:linear-gradient(180deg,rgba(11,30,54,0) 0%,rgba(11,30,54,.10) 55%,rgba(11,30,54,.20) 100%);
+}
+.stage.styling .stage-foot{display:none}
+.foot-row{display:flex;align-items:center;justify-content:center;gap:10px}
 
 .card{
   width:100%;background:var(--card);border-radius:20px;
   border:2px solid var(--brand-gold);
   box-shadow:0 14px 32px rgba(11,30,54,.24), inset 0 0 0 4px #FFFDF7, inset 0 0 0 6px rgba(196,154,82,.35);
   padding:13px 13px 11px;
-  max-height:calc(100dvh - 132px);
   display:flex;flex-direction:column;min-height:0;
   overflow:hidden;overscroll-behavior:contain;
   transform:rotateY(-92deg) scale(.94);opacity:0;
@@ -175,12 +182,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   font-size:20px;line-height:1.9;color:var(--ink);
   text-align:center;margin:0 2px;white-space:pre-wrap;word-break:break-word;
   transition:font-size .12s ease;
-  /* النص هو ما يمرّر لو طال، ويبقى الشعار والمصدر والكيو آر ظاهرين دائمًا */
-  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:2px;
-}
-.card.scrolls .faida{
-  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.35) calc(100% - 18px),transparent 100%);
-          mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.35) calc(100% - 18px),transparent 100%);
+  /* النص كامل دايمًا: مفيش تمرير ولا قص جوه البطاقة — البطاقة هي اللي تطول */
+  flex:0 0 auto;overflow:visible;padding-block:2px;
 }
 .faida .q{font-family:var(--f-q);font-weight:700;font-size:1.18em;color:var(--green-deep)}
 .faida .num{font-family:var(--f-q);font-weight:700;color:var(--green-deep)}
@@ -201,7 +204,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .qrbox small{font-size:11.5px;color:var(--ink-soft)}
 .qrbox strong{font-family:var(--f-display);font-size:15px;color:var(--navy);font-weight:400}
 
-.actions{display:flex;gap:8px;width:100%}
+.actions{display:flex;gap:8px;width:100%;justify-content:center}
+.actions .btn{flex:0 1 auto;min-height:42px;padding:0 20px;border-radius:14px;font-size:14.5px}
 .btn{
   flex:1;min-height:52px;border-radius:16px;font-weight:800;font-size:16px;
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -450,7 +454,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 /* شاشات قصيرة: نقلّل زخرفة البطاقة ليأخذ النص مساحته، ويظل الكيو آر والمصدر ظاهرين */
 @media (max-height:700px){
-  .card{padding:12px 12px 10px;max-height:calc(100dvh - 116px)}
+  .card{padding:12px 12px 10px}
   .card-top{padding-bottom:6px}
   .card-top img{width:34px;height:34px}
   .card-top .nm{font-size:19px}
@@ -484,7 +488,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .stage{padding:8px}
   .stage-wrap{gap:6px}
   .qrbox{display:none}
-  .card{max-height:calc(100dvh - 108px)}
+  .card{}
 }
 
 /* سطح المكتب: عمود قراءة مضبوط بدل سطر يمتد على عرض الشاشة كله */
@@ -540,10 +544,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .studio-item img{width:100%;height:100%;display:block;object-fit:contain}
 .studio-item:active{transform:scale(.995)}
 .studio-no{
-  position:absolute;inset-block-start:8px;inset-inline-end:10px;
-  font-size:12px;font-weight:800;color:var(--ink-soft);
-  background:rgba(255,252,244,.86);border:1px solid var(--paper-edge);
-  border-radius:999px;padding:2px 9px;
+  align-self:flex-start;flex:0 0 auto;
+  font-size:10px;font-weight:800;color:var(--ink-soft);
+  background:rgba(255,252,244,.9);border:1px solid var(--paper-edge);
+  border-radius:999px;padding:0 7px;line-height:1.7;
 }
 .studio-item.done .studio-no{display:none}
 .studio-msg{
@@ -815,15 +819,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- «كل البطاقات»: شبكة صور زي معرض الصور ---------- */
 .studio-scroll{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:start;
+  display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:9px;align-items:flex-start;
   padding:9px 8px calc(18px + env(safe-area-inset-bottom));
 }
-@media (min-width:560px){ .studio-scroll{grid-template-columns:repeat(4,1fr);gap:10px} }
-@media (min-width:760px){ .studio-scroll{grid-template-columns:repeat(5,1fr)} }
-.studio-item{position:relative;width:100%;height:0;padding-top:125%;border-radius:12px;border-width:1px;box-shadow:0 3px 10px rgba(11,30,54,.10);overflow:hidden}
+@media (min-width:560px){ .studio-scroll{gap:10px} }
+.studio-item{position:relative;flex:0 0 auto;width:calc((100% - 9px) / 2);height:auto;aspect-ratio:4/5;
+  border-radius:14px;border-width:1px;box-shadow:0 3px 10px rgba(11,30,54,.10);overflow:hidden;
+  background:linear-gradient(170deg,#FFFDF7 0%,#FBF3DF 100%);padding:9px 8px 7px;display:flex;flex-direction:column}
+@media (min-width:560px){ .studio-item{width:calc((100% - 20px) / 3)} }
+@media (min-width:760px){ .studio-item{width:calc((100% - 30px) / 4)} }
+.studio-face{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;text-align:center}
+.sf-t{font-size:12.5px;font-weight:800;color:#0A5A36;line-height:1.35}
+.sf-b{font-size:12px;font-weight:700;color:#1E1B2E;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;word-break:break-word}
 .studio-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .studio-item img{border-radius:11px}
-.studio-no{font-size:10px;padding:1px 7px;inset-block-start:5px;inset-inline-end:5px}
+.studio-no{font-size:9.5px;padding:0 6px;margin-bottom:2px}
 .studio-msg{grid-column:1/-1}
 
 /* عارض «كل البطاقات»: زر التدوير والعدّاد */
@@ -1226,8 +1236,8 @@ body{font-size:17px}
 
 /* لوحة التخصيص */
 .style-sheet{z-index:100000 !important}   /* فوق شاشة البطاقة (99999) */
-.style-sheet .sheet-back{background:linear-gradient(to bottom,rgba(11,30,54,0) 0%,rgba(11,30,54,0) 33%,rgba(11,30,54,.45) 47%,rgba(11,30,54,.55) 100%)}
-.style-panel{max-height:54dvh;display:flex;flex-direction:column;gap:10px}
+.style-sheet .sheet-back{background:linear-gradient(to bottom,rgba(11,30,54,0) 0%,rgba(11,30,54,0) 57%,rgba(11,30,54,.38) 63%,rgba(11,30,54,.52) 100%)}
+.style-panel{max-height:42dvh;display:flex;flex-direction:column;gap:10px}
 .st-scroll{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:10px 2px 6px;flex:1 1 auto;min-height:0;scroll-padding-top:14px}
 .st-sec{display:flex;flex-direction:column;gap:8px;scroll-margin-top:16px}
 .st-lbl{font-size:13px;font-weight:800;color:var(--navy);display:flex;align-items:center;justify-content:space-between}
@@ -1282,21 +1292,26 @@ body{font-size:17px}
 .st-actions .btn{flex:1}
 
 /* وقت التخصيص: البطاقة تصغر وتطلع فوق، واللوحة تحت، عشان المستخدم يشوف تغييره لايف */
-.stage.styling{place-items:start center;align-items:start;pointer-events:none}
+.stage.styling{place-items:start center;align-items:start;pointer-events:none;padding-top:8px}
 .stage.styling .stage-wrap{justify-content:flex-start;padding-top:4px;gap:4px}
 /* المعاينة: البطاقة تفضل بمقاسها الطبيعي (عشان النص يتوزّع زي الحقيقة) وبنصغّرها بصريًا بالـtransform */
+/* المعاينة في وضع التخصيص = نفس صورة الحفظ بالحرف (كانفس) مصغّرة بالكامل */
+.card-preview{position:relative;z-index:2;display:block;width:auto;height:auto;max-width:100%;max-height:calc(58dvh - 26px);
+  border-radius:18px;box-shadow:0 12px 28px rgba(11,30,54,.30);background:#FFFDF7;margin:0 auto}
+.card-preview[hidden]{display:none}
+.stage.styling .card{display:none !important}
 .stage.styling .card{max-height:none;transform-origin:top center;box-shadow:0 10px 30px rgba(11,30,54,.28);transition:none !important}
 .stage.styling .actions,.stage.styling .btn-close,.stage.styling .btn-style{display:none}
 @media (max-height:700px){
 
-  .style-panel{max-height:56dvh}
+  .style-panel{max-height:44dvh}
 }
 
 /* زر «تخصيص البطاقة» زوّد صف تحت البطاقة: نحجز مساحته عشان «إغلاق» يفضل ظاهر */
-.stage .card{max-height:calc(100dvh - 196px)}
+.stage .card{max-height:none}
 @media (max-height:700px){
-  .stage .card{max-height:calc(100dvh - 186px)}
+  .stage .card{max-height:none}
 }
 @media (max-height:480px){
-  .stage .card{max-height:calc(100dvh - 170px)}
+  .stage .card{max-height:none}
 }

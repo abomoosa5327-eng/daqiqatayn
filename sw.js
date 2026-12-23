@@ -1,7 +1,7 @@
 /* service worker: يخلي الموقع يفتح أوفلاين، ويجيب أي تحديث من الشبكة أول ما تكون فيه شبكة.
    البطاقات نفسها دايمًا من الشبكة (/api) — مش بتتخزن هنا.
    رقم الكاش: أي تعديل في الموقع لازم يرفع الرقم ده عشان الكاش القديم يتمسح. */
-var CACHE = 'dq-v19';
+var CACHE = 'dq-v20';
 var SHELL = [
   '/', '/index.html',
   '/assets/css/style.css', '/assets/css/fonts.css', '/assets/css/notif.css',
