@@ -1212,12 +1212,12 @@ body{font-size:17px}
 }
 .card-shade{position:absolute;inset:0;background:rgba(0,0,0,var(--c-shade,0))}
 .card > *:not(.card-bg){position:relative;z-index:1}
-.faida{font-weight:var(--f-weight,800)}
+.faida{font-weight:var(--f-weight,800);-webkit-text-stroke:var(--st-w,0) var(--st-c,transparent);paint-order:stroke fill}
 
 /* لوحة التخصيص */
 .style-sheet{z-index:100000 !important}   /* فوق شاشة البطاقة (99999) */
 .style-sheet .sheet-back{background:linear-gradient(to bottom,rgba(11,30,54,0) 0%,rgba(11,30,54,0) 33%,rgba(11,30,54,.45) 47%,rgba(11,30,54,.55) 100%)}
-.style-panel{max-height:62dvh;display:flex;flex-direction:column;gap:10px}
+.style-panel{max-height:54dvh;display:flex;flex-direction:column;gap:10px}
 .st-scroll{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px 2px 4px;flex:1 1 auto;min-height:0}
 .st-sec{display:flex;flex-direction:column;gap:8px}
 .st-lbl{font-size:13px;font-weight:800;color:var(--navy);display:flex;align-items:center;justify-content:space-between}
@@ -1243,6 +1243,11 @@ body{font-size:17px}
 .st-ftabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .st-ftab{flex:0 0 auto;border:1.5px solid rgba(196,154,82,.4);background:transparent;color:#7A5A2A;font:inherit;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px}
 .st-ftab.on{background:var(--green);border-color:var(--green);color:#FFFDF7}
+.st-palette .st-pcol,.st-strokes .st-scol{width:36px;height:36px;border-radius:11px;border:2px solid rgba(196,154,82,.45);background:var(--sw);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.st-palette .st-pcol.on,.st-strokes .st-scol.on{border-color:var(--green);box-shadow:0 0 0 2px rgba(20,80,47,.3)}
+.st-strokes .st-pat-none{width:auto;padding:0 12px;height:36px;border-radius:11px;border:2px solid rgba(196,154,82,.45);background:#FBF5E6}
+.st-hint-mini{font-size:11.5px;font-weight:700;color:#7A5A2A}
+.tool-btn-go{background:#EAF5EE;border-color:#CFE7D9;color:var(--green-deep);font-weight:900}
 .st-chip{
   min-height:38px;padding:0 14px;border-radius:11px;border:2px solid rgba(196,154,82,.45);
   background:#FBF5E6;font-weight:800;font-size:13px;color:var(--navy);
@@ -1257,12 +1262,13 @@ body{font-size:17px}
 .st-actions .btn{flex:1}
 
 /* وقت التخصيص: البطاقة تصغر وتطلع فوق، واللوحة تحت، عشان المستخدم يشوف تغييره لايف */
-.stage.styling .stage-wrap{justify-content:flex-start;padding-top:6px;gap:6px}
-.stage.styling .card{max-height:36dvh;transition:max-height .25s ease}
+.stage.styling{place-items:start center;align-items:start}
+.stage.styling .stage-wrap{justify-content:flex-start;padding-top:4px;gap:4px}
+.stage.styling .card{max-height:42dvh;transition:max-height .25s ease;box-shadow:0 10px 30px rgba(11,30,54,.28)}
 .stage.styling .actions,.stage.styling .btn-close,.stage.styling .btn-style{display:none}
 @media (max-height:700px){
-  .stage.styling .card{max-height:30dvh}
-  .style-panel{max-height:66dvh}
+  .stage.styling .card{max-height:36dvh}
+  .style-panel{max-height:56dvh}
 }
 
 /* زر «تخصيص البطاقة» زوّد صف تحت البطاقة: نحجز مساحته عشان «إغلاق» يفضل ظاهر */

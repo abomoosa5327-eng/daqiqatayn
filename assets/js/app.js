@@ -268,7 +268,7 @@
      الحفظ/المشاركة (الكانفس) بنفس القيم. قاعدة التباين إجبارية:
      أي لون نص أقل من 4.5:1 مع الخلفية بيتغيّر تلقائيًا للأسود أو الأبيض. */
   var STYLE_KEY = 'dq-card-style';
-  var QR_SRC = 'assets/img/qr.png';
+  var QR_SRC = 'assets/img/qr.png?v=18';   /* ?v لضمان إن الكيو آر الجديد يوصل فورًا مهما كان الكاش */
 
   /* إضافة خط عربي جديد = ٣ خطوات بس:
      ١) حطّ ملف الخط .woff2 في assets/fonts/
@@ -384,7 +384,7 @@
     }
   })();
 
-  var cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0 };
+  var cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0, stroke: '', strokeW: 0 };
   loadCardStyle();
 
   function fontById(id) {
@@ -408,6 +408,8 @@
       cardStyle.blur = Math.max(0, Math.min(14, parseInt(o.blur, 10) || 0));
       cardStyle.shade = Math.max(0, Math.min(70, parseInt(o.shade, 10) || 0));
       cardStyle.size = Math.max(-3, Math.min(3, parseInt(o.size, 10) || 0));
+      cardStyle.stroke = isHex(o.stroke) ? String(o.stroke) : '';
+      cardStyle.strokeW = Math.max(0, Math.min(6, parseInt(o.strokeW, 10) || 0));
     } catch (e) {}
   }
   function saveCardStyle() {
@@ -484,6 +486,18 @@
   }
   function bgUrl(id) { try { return new URL('assets/bg/' + id + '.webp', document.baseURI).href; } catch (e) { return 'assets/bg/' + id + '.webp'; } }
   function isLightInk(rgb) { return (rgb[0] + rgb[1] + rgb[2]) > 380; }
+  /* لون الحدود: لو قريب من لون النص بنستبدله بالأبيض أو الأسود الأنسب */
+  function strokeRgb() {
+    if (!cardStyle.stroke || !cardStyle.strokeW) return null;
+    var c = hexRgb(cardStyle.stroke);
+    if (!c) return null;
+    var ink = resolvedInk();
+    if (ratioOf(c, ink) < 2) {
+      var dark = [20, 18, 30], light = [255, 253, 247];
+      return ratioOf(dark, ink) >= ratioOf(light, ink) ? dark : light;
+    }
+    return c;
+  }
   function rgbCss(rgb) { return 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'; }
   function sizeMult() { return [0.82, 0.9, 0.96, 1, 1.06, 1.13, 1.2][cardStyle.size + 3] || 1; }
 
@@ -500,6 +514,9 @@
     card.style.setProperty('--green-deep', light ? '#E7C97A' : '#14502F');
     card.style.setProperty('--f-faida', f.css);
     card.style.setProperty('--f-weight', String(f.w));
+    var srgb = strokeRgb();
+    card.style.setProperty('--st-w', (srgb ? cardStyle.strokeW : 0) + 'px');
+    card.style.setProperty('--st-c', srgb ? rgbCss(srgb) : 'transparent');
     card.style.setProperty('--c-img', cardStyle.img ? 'url("' + bgUrl(cardStyle.img) + '")' : 'none');
     card.style.setProperty('--c-pattern', cardStyle.pat && PAT_URI[cardStyle.pat] ? 'url("' + PAT_URI[cardStyle.pat] + '")' : 'none');
     card.style.setProperty('--c-blur', (cardStyle.blur || 0) + 'px');
@@ -541,6 +558,9 @@
   var styleSheet = $('styleSheet'), styleBack = $('styleBack');
   var stBg = $('stBg'), stBgPick = $('stBgPick'), stPatterns = $('stPatterns');
   var stBgs = $('stBgs'), stFontTabs = $('stFontTabs');
+  var stPalette = $('stPalette'), stStroke = $('stStroke'), stStrokeW = $('stStrokeW'), stStrokeVal = $('stStrokeVal');
+  var STROKE_COLORS = ['#FFFDF7', '#141220', '#C49A52', '#0B3A6C', '#14502F'];
+  var PALETTE = ['#1E1B2E', '#FFFDF7', '#0B3A6C', '#14502F', '#7A1F2B', '#4A2A12', '#3B2A5A', '#FBF3DF'];
   var stBlur = $('stBlur'), stBlurVal = $('stBlurVal');
   var stShade = $('stShade'), stShadeVal = $('stShadeVal');
   var stFonts = $('stFonts'), stSize = $('stSize'), stSizeVal = $('stSizeVal');
@@ -608,6 +628,34 @@
     stSizeVal.textContent = cardStyle.size === 0 ? 'عادي' : (cardStyle.size > 0 ? 'أكبر ' + ar(cardStyle.size) : 'أصغر ' + ar(-cardStyle.size));
     stTextAuto.className = 'st-chip' + (cardStyle.text ? '' : ' on');
     stTextPick.value = cardStyle.text || rgbHex(resolvedInk());
+    /* ألوان نص مسموحة مع الخلفية الحالية (٤.٥:١ أو أكتر) */
+    if (stPalette) {
+      var bgNow = bgRgb(), ok = [], seen = {};
+      for (var pi = 0; pi < PALETTE.length; pi++) {
+        var pc = hexRgb(PALETTE[pi]);
+        if (!pc) continue;
+        var rt = ratioOf(pc, bgNow);
+        if (rt >= 4.5) ok.push({ hex: PALETTE[pi], r: rt });
+      }
+      ok.sort(function (a, b2) { return b2.r - a.r; });
+      var ph = '';
+      for (var pj = 0; pj < ok.length && pj < 6; pj++) {
+        ph += '<button type="button" class="st-pcol' + (cardStyle.text && cardStyle.text.toLowerCase() === ok[pj].hex.toLowerCase() ? ' on' : '') + '" data-col="' + ok[pj].hex + '" style="--sw:' + ok[pj].hex + '" aria-label="نص ' + ok[pj].hex + ' · تباين ' + ok[pj].r.toFixed(1) + ':1"></button>';
+      }
+      if (!ph) ph = '<span class="st-hint-mini">الخلفية دي فاتحة جدًا — الأبيض والأسود بس اللي بيعدّوا الحد.</span>';
+      stPalette.innerHTML = ph;
+    }
+    /* حدود النص */
+    if (stStroke) {
+      var sh = '<button type="button" class="st-pat st-pat-none' + (cardStyle.stroke ? '' : ' on') + '" data-stroke="" aria-label="بدون حدود">بدون</button>';
+      for (var si2 = 0; si2 < STROKE_COLORS.length; si2++) {
+        var sc = STROKE_COLORS[si2];
+        sh += '<button type="button" class="st-scol' + (cardStyle.stroke && cardStyle.stroke.toLowerCase() === sc.toLowerCase() ? ' on' : '') + '" data-stroke="' + sc + '" style="--sw:' + sc + '" aria-label="حدود ' + sc + '"></button>';
+      }
+      stStroke.innerHTML = sh;
+    }
+    if (stStrokeW) stStrokeW.value = cardStyle.strokeW;
+    if (stStrokeVal) stStrokeVal.textContent = cardStyle.stroke && cardStyle.strokeW ? (ar(cardStyle.strokeW) + 'px') : 'بدون';
     contrastNote();
   }
   /* شرائح الخطوط: بتتعرض مجموعة واحدة بس عشان الموقع يفضل خفيف */
@@ -689,7 +737,7 @@
   if (stDone) stDone.addEventListener('click', function () { sfxTap(); closeStyleSheet(); });
   if (stReset) stReset.addEventListener('click', function () {
     sfxTap();
-    cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0 };
+    cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0, stroke: '', strokeW: 0 };
     refreshCardStyle(); renderStyleUI();
     toast('رجعت البطاقة للشكل الأصلي');
   });
@@ -734,6 +782,25 @@
     if (!b) return;
     cardStyle.font = b.getAttribute('data-font');
     sfxTap(); refreshCardStyle(); renderStyleUI();
+  });
+  if (stPalette) stPalette.addEventListener('click', function (e) {
+    var b = e.target.closest('.st-pcol');
+    if (!b) return;
+    cardStyle.text = b.getAttribute('data-col');
+    sfxTap(); refreshCardStyle(); renderStyleUI();
+  });
+  if (stStroke) stStroke.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stroke]');
+    if (!b) return;
+    cardStyle.stroke = b.getAttribute('data-stroke') || '';
+    if (cardStyle.stroke && !cardStyle.strokeW) cardStyle.strokeW = 2;
+    if (!cardStyle.stroke) cardStyle.strokeW = 0;
+    sfxTap(); refreshCardStyle(); renderStyleUI();
+  });
+  if (stStrokeW) stStrokeW.addEventListener('input', function () {
+    cardStyle.strokeW = parseInt(this.value, 10) || 0;
+    if (cardStyle.strokeW && !cardStyle.stroke) cardStyle.stroke = '#FFFDF7';
+    refreshCardStyle(); renderStyleUI();
   });
   if (stBlur) stBlur.addEventListener('input', function () {
     cardStyle.blur = parseInt(this.value, 10) || 0;
@@ -959,7 +1026,10 @@
     var y = TOP + Math.max(0, (areaH - blockH) / 2) + chosen.size;
     ctx.fillStyle = rgbCss(ink);
     ctx.font = fnt.w + ' ' + chosen.size + 'px ' + fnt.css;
+    var srgb2 = strokeRgb();
+    if (srgb2) { ctx.strokeStyle = rgbCss(srgb2); ctx.lineWidth = Math.max(1, cardStyle.strokeW * s * 1.6); ctx.lineJoin = 'round'; }
     for (var k = 0; k < chosen.lines.length; k++) {
+      if (srgb2) ctx.strokeText(chosen.lines[k], W / 2, y + k * lh);
       ctx.fillText(chosen.lines[k], W / 2, y + k * lh);
     }
 
@@ -1131,6 +1201,8 @@
 
   /* لو الميتا لسه ما وصلتش: نفتح الورقة أول ما توصل، بدل ضغطة تروح على الفاضي */
   var pendingSheet = null;
+  /* 'main' = الكتب العادية، 'season' = شاشة المواسم والمناسبات لوحدها */
+  var sheetPart = 'main';
 
   function openSheet(mode) {
     if (!meta) {
@@ -1142,6 +1214,7 @@
     if (!sheet.hidden) return;
     try { if (typeof installHide === 'function') installHide(); } catch (e) {}
     sheetMode = mode === 'studio' ? 'studio' : 'home';
+    sheetPart = 'main';
     draft = (sheetMode === 'studio' ? studioSel : selected).slice();
     sheet.hidden = false;
     document.body.classList.add('lock');
@@ -1150,7 +1223,7 @@
     if (h) h.textContent = sheetMode === 'studio'
       ? 'البطاقات اللي بتظهر في «كل البطاقات» من الكتب المختارة بس. الاختيار محفوظ على جهازك، ومستقل عن اختيار الصفحة الرئيسية.'
       : 'الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.';
-    if (r) { r.hidden = false; r.textContent = 'المواسم والمناسبات'; }
+    if (r) { r.hidden = false; r.textContent = 'المواسم والمناسبات ›'; r.classList.add('tool-btn-go'); }
     renderBooks();
   }
   function closeSheet() {
@@ -1189,12 +1262,21 @@
   function renderBooks() {
     if (!meta) return;
     var html = '';
-    var seasonHead = false;
+    var seasonPart = sheetPart === 'season';
+    var tEl = $('sheetTitle'), hEl = $('sheetHint'), rEl = $('sheetReset');
+    if (tEl) tEl.textContent = seasonPart ? 'المواسم والمناسبات' : (sheetMode === 'studio' ? 'كتب «كل البطاقات»' : 'اختر الكتب');
+    if (hEl) hEl.textContent = seasonPart
+      ? 'كتب المواسم والمناسبات لوحدها (المحرم، رمضان، الحج، الأضحية…). اختيارها هنا مستقل، وبيرجع للكتب العادية من «رجوع للكتب».'
+      : (sheetMode === 'studio'
+        ? 'البطاقات اللي بتظهر في «كل البطاقات» من الكتب المختارة بس. الاختيار محفوظ على جهازك، ومستقل عن اختيار الصفحة الرئيسية.'
+        : 'الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.');
+    if (rEl) {
+      rEl.hidden = false;
+      rEl.textContent = seasonPart ? '‹ رجوع للكتب' : 'المواسم والمناسبات ›';
+      if (seasonPart) rEl.classList.add('tool-btn-go'); else rEl.classList.remove('tool-btn-go');
+    }
     for (var i = 0; i < meta.books.length; i++) {
-      if (isSeason(i) && !seasonHead) {
-        seasonHead = true;
-        html += '<div class="bk-head">المواسم والمناسبات</div>';
-      }
+      if (isSeason(i) !== seasonPart) continue;
       var b = meta.books[i], on = draft.indexOf(i) >= 0;
       html += '<button type="button" class="bk' + (on ? ' on' : '') + '" data-book="' + i + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' +
         ' style="--bk:' + (b.c || '#1E5B3A') + '">' +
@@ -1212,16 +1294,23 @@
       apply.disabled = !draft.length;
       apply.textContent = draft.length ? ('حفظ · ' + ar(n) + ' فائدة') : 'اختر كتابًا واحدًا على الأقل';
     }
-    var main = mainBooks(), allMain = main.length > 0;
-    for (var k = 0; k < main.length; k++) { if (draft.indexOf(main[k]) < 0) { allMain = false; break; } }
-    if (selAll) selAll.disabled = allMain;
+    var grp = seasonPart ? seasonBooks() : mainBooks(), allOn = grp.length > 0;
+    for (var k = 0; k < grp.length; k++) { if (draft.indexOf(grp[k]) < 0) { allOn = false; break; } }
+    if (selAll) selAll.disabled = allOn;
     if (selNone) selNone.disabled = !draft.length;
   }
 
   /* «حدد الكل» و«إلغاء التحديد»: على القايمة كلها */
   function setDraft(on) {
     if (!meta) return;
-    draft = on ? mainBooks() : [];
+    var grp = sheetPart === 'season' ? seasonBooks() : mainBooks();
+    if (on) {
+      for (var i = 0; i < grp.length; i++) { if (draft.indexOf(grp[i]) < 0) draft.push(grp[i]); }
+      draft.sort(function (a, c) { return a - c; });
+    } else {
+      draft = draft.filter(function (x) { return grp.indexOf(x) < 0; });
+      if (!draft.length) { draft = grp.slice(0, 1); toast('يجب اختيار كتاب واحد على الأقل'); }
+    }
     renderBooks();
   }
   if (selAll) selAll.addEventListener('click', function () { sfxTap(); setDraft(true); });
@@ -1273,18 +1362,8 @@
   var sheetResetBtn = $('sheetReset');
   if (sheetResetBtn) sheetResetBtn.addEventListener('click', function () {
     sfxTap();
-    var s = seasonBooks();
-    if (!s.length) return;
-    var allOn = true;
-    for (var i = 0; i < s.length; i++) { if (draft.indexOf(s[i]) < 0) { allOn = false; break; } }
-    if (allOn) {
-      var keep = draft.filter(function (x) { return s.indexOf(x) < 0; });
-      draft = keep.length ? keep : s.slice();
-      if (!keep.length) toast('يجب اختيار كتاب واحد على الأقل');
-    } else {
-      for (var j = 0; j < s.length; j++) { if (draft.indexOf(s[j]) < 0) draft.push(s[j]); }
-      draft.sort(function (a, c) { return a - c; });
-    }
+    sheetPart = sheetPart === 'season' ? 'main' : 'season';
+    if (sheetList) sheetList.scrollTop = 0;
     renderBooks();
   });
 

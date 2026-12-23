@@ -36,9 +36,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css?v=17">
-<link rel="stylesheet" href="assets/css/style.css?v=17">
-<link rel="stylesheet" href="assets/css/notif.css?v=17">
+<link rel="stylesheet" href="assets/css/fonts.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/notif.css?v=18">
 </head>
 <body>
 <noscript>
@@ -315,7 +315,13 @@
           <button type="button" id="stTextAuto" class="st-chip">تلقائي حسب التباين</button>
           <label class="st-custom"><span>لون</span><input type="color" id="stTextPick" value="#1E1B2E"></label>
         </div>
+        <div class="st-row st-palette" id="stPalette"></div>
         <p class="st-note" id="stNote" hidden></p>
+      </section>
+      <section class="st-sec">
+        <span class="st-lbl">حدود النص <b id="stStrokeVal">بدون</b></span>
+        <div class="st-row st-strokes" id="stStroke"></div>
+        <input class="st-range" type="range" id="stStrokeW" min="0" max="6" step="1" value="0">
       </section>
     </div>
     <div class="st-actions">
@@ -417,9 +423,9 @@
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
-<script src="assets/js/app.js?v=17"></script>
-<script defer src="assets/js/notif.js?v=17"></script>
-<script src="assets/js/ilm.js?v=17"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script defer src="assets/js/notif.js?v=18"></script>
+<script src="assets/js/ilm.js?v=18"></script>
 <script>
 /* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
    (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة
