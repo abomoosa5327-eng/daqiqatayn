@@ -1338,3 +1338,6 @@ body{font-size:17px}
 .card-live{display:none;width:100%;height:auto;border-radius:20px;box-shadow:0 18px 40px rgba(11,30,54,.28)}
 .stage.showing-live .card-live{display:block}
 .stage.showing-live #card{display:none}
+
+/* حالة «مفيش كتب محددة» في شيت الاختيار */
+.bk-empty{margin:0 0 10px;padding:12px 14px;border-radius:14px;background:#FBF3DF;border:1.5px dashed #E4D3A6;color:#7A5A2A;font-weight:700;font-size:13px;text-align:center}

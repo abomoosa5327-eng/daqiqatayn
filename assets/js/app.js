@@ -1744,6 +1744,9 @@
         '</span>' +
       '</button>';
     }
+    if (!draft.length) {
+      html = '<p class="bk-empty">مفيش كتب محددة — اختار كتاب من القايمة، أو من «المواسم والمناسبات».</p>' + html;
+    }
     sheetList.innerHTML = html;
     var apply = $('sheetApply');
     var n = countOf(draft);
@@ -1766,7 +1769,7 @@
       draft.sort(function (a, c) { return a - c; });
     } else {
       draft = draft.filter(function (x) { return grp.indexOf(x) < 0; });
-      if (!draft.length) { draft = grp.slice(0, 1); toast('يجب اختيار كتاب واحد على الأقل'); }
+      /* صفر كتب مسموح: المستخدم يقدر يلغي كل التحديد ويختار من «المواسم والمناسبات» */
     }
     renderBooks();
   }
@@ -1779,7 +1782,6 @@
     var i = +b.getAttribute('data-book');
     var at = draft.indexOf(i);
     if (at >= 0) {
-      if (draft.length === 1) { toast('يجب اختيار كتاب واحد على الأقل'); return; }
       draft.splice(at, 1);
     } else {
       draft.push(i);
@@ -2898,6 +2900,8 @@
     studioViewNo.textContent = ar(studioViewIndex + 1) + ' من ' + ar(studioData.length);
     var cv = document.createElement('canvas');
     try { paintCard(cv, d, CARD_W); } catch (e) { return; }
+    /* الصورة بتتحط فورًا (dataURL) قبل أي انتظار، فمفيش إطار فاضي أو صورة قديمة */
+    try { studioViewImg.src = cv.toDataURL('image/png'); } catch (e) {}
     cv.toBlob(function (blob) {
       if (tok !== studioViewToken || !blob) return;
       studioViewBlob = blob;
