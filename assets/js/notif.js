@@ -19,6 +19,10 @@
   if (openBtn) openBtn.addEventListener('click', openSheet);
   if (closeBtn) closeBtn.addEventListener('click', closeSheet);
   if (sheetBack) sheetBack.addEventListener('click', closeSheet);
+  /* إغلاق بمفتاح Esc زي باقي النوافذ */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
+  });
 
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

@@ -4,6 +4,10 @@
 
   window.__DQ_BUILD = '13';   /* رقم النسخة: يظهر في التصحيح ويُستخدم لمقارنة الملفات */
 
+  /* التمرير بيتحكم فيه التطبيق بنفسه: مع الوضع التلقائي المتصفح بيرجّع موضع التمرير
+     المحفوظ مع مدخل التاريخ، فالصفحة كانت تقفز لأعلى لحظة قفل البطاقة أو الرجوع. */
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+
   var AR = '٠١٢٣٤٥٦٧٨٩';
   var COLORS = ['#0B3A6C', '#0F7A4A', '#B82828', '#A9761B', '#2D7FB8', '#7A3E8F', '#B5541F', '#0E6B6B', '#8A2F4E', '#3B5A1F'];
   var SITE = 'https://daqiqatayn.pages.dev';
@@ -129,6 +133,7 @@
     lastPos = pos;
     if (stage.hidden) navPush();
     lastCardEl = tile || null;
+    clearTimeout(stageHideT);
     stage.hidden = false;
     actions.hidden = true;
     card.className = 'card skeleton';
@@ -206,34 +211,54 @@
      كل شاشة فرعية (الشبكة، العجلة، الاستوديو، البطاقة) بتضيف مدخل في تاريخ المتصفح،
      والرجوع بيرجّع للشاشة الرئيسية. والرجوع في الشاشة الرئيسية نفسها ما يخرجش من الموقع:
      بنضيف مدخل جديد مكان اللي اترجع عنه، فالصفحة تفضل زي ما هي. */
+  /* عمق التنقّل الحقيقي بيتقرأ من history.state مش من عدّاد في الذاكرة:
+     كده زر الرجوع بيرجع بالعدد الصح مهما اتفتح/اتقفل من شاشات. */
+  function navDepthNow() {
+    try { return (history.state && typeof history.state.dq === 'number') ? history.state.dq : 0; } catch (e) { return 0; }
+  }
   function navPush() {
     saveScroll();
-    navDepth++;
-    try { history.pushState({ dq: 1 }, ''); } catch (e) {}
+    var d = navDepthNow() + 1;
+    try { history.pushState({ dq: d }, ''); } catch (e) {}
+    navDepth = d;
   }
 
-  /* رجوع للرئيسية: بنرجع في التاريخ لو فيه مدخلات، وإلا بنعرض الرئيسية على طول */
+  /* رجوع للرئيسية: بنرجع في التاريخ لو إحنا جوّه مدخلات بتاعتنا، وإلا بنعرض الرئيسية على طول */
   function navHome() {
-    if (navDepth > 0) {
-      try { history.go(-navDepth); return; } catch (e) { navDepth = 0; }
+    var d = navDepthNow();
+    navDepth = d;
+    if (d > 0) {
+      try { history.go(-d); return; } catch (e) { navDepth = 0; }
     }
     goHomeView();
   }
 
   /* الشاشة الرئيسية = الافتتاحية (الاستوديو / العجلة / اختر رقمًا / تخصيص) */
-  /* مصدر واحد لقفل تمرير الصفحة: مقفول بس لما العارض أو لوحة التخصيص مفتوحين */
+  /* مصدر واحد لقفل تمرير الصفحة: مقفولة طول ما فيه أي شاشة أو نافذة مفتوحة فوقها.
+     قبل كده كان القفل بيتشال من أماكن كتير، فأول ما يقفل العارض كان الجسم بيرجع
+     يتمرّر من ورا الافتتاحية، وموضع التمرير بيتلخبط. */
+  var LOCK_IDS = ['start', 'stage', 'sheet', 'styleSheet', 'studio', 'studioView', 'games', 'lettersScreen', 'srcBook', 'shareFb', 'notifSheet'];
+  function lockWanted() {
+    for (var i = 0; i < LOCK_IDS.length; i++) {
+      var el = document.getElementById(LOCK_IDS[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
   function syncLock() {
-    var need = (stage && !stage.hidden) || (styleSheet && !styleSheet.hidden);
-    if (need) document.body.classList.add('lock'); else document.body.classList.remove('lock');
+    if (lockWanted()) document.body.classList.add('lock'); else document.body.classList.remove('lock');
   }
   if (typeof MutationObserver === 'function') {
     var lockMO = new MutationObserver(syncLock);
-    if (stage) lockMO.observe(stage, { attributes: true, attributeFilter: ['hidden', 'class'] });
-    if (styleSheet) lockMO.observe(styleSheet, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    for (var lk = 0; lk < LOCK_IDS.length; lk++) {
+      var lockEl = document.getElementById(LOCK_IDS[lk]);
+      if (lockEl) lockMO.observe(lockEl, { attributes: true, attributeFilter: ['hidden'] });
+    }
   }
 
   function goHomeView() {
-    restoreScroll();
+    /* أي حالة تنقّل مؤقتة بتتصفّر هنا: وإلا تفضل معلّقة وتقلب شاشة الرئيسية لشاشة تانية */
+    backToStudio = false; studioReturn = null; letterCardOpen = false;
     if (styleSheet && !styleSheet.hidden) closeStyleSheet();   /* ممنوع شيت تخصيص يفضل معلّق */
     if (!sheet.hidden) closeSheet();
     if (!studioView.hidden) closeStudioView(true);
@@ -243,27 +268,38 @@
     if (!stage.hidden) closeStage(true);
     if (!startEl.hidden && !wheelScreen.hidden) backToChoices();
     showStart();
+    restoreScroll();          /* بعد ما القفل يتظبط، عشان موضع التمرير ما يقفزش لأعلى */
     syncLock();
   }
 
   window.addEventListener('popstate', function () {
-    navDepth = 0;
+    var st = null;
+    try { st = history.state; } catch (e) {}
+    var ours = !!(st && typeof st.dq === 'number');
+    navDepth = ours ? st.dq : 0;
     goHomeView();
-    try { history.pushState({ dq: 'home' }, ''); } catch (e) {}
+    /* بنضيف مدخل «الرئيسية» بس لو رجعنا لمدخل مش بتاعنا (رجوع من برّه الموقع).
+       لو رجعنا لمدخلنا نفسه، مفيش داعي لمدخل جديد — وإلا التاريخ بيكبر مع كل فتحة بطاقة. */
+    if (!ours) { try { history.pushState({ dq: 0 }, ''); } catch (e) {} }
+    navDepth = 0;
   });
 
+  var stageHideT = 0;             // مؤقّت إخفاء العارض: بيتلغي لو اتفتحت بطاقة تانية قبله
   function closeStage(restoreStart) {
     openToken++;                  // أي رد متأخر بعد الإغلاق لا يرسم على الشاشة
     current = null;
+    letterCardOpen = false;       // ما ترجعش شاشة الحروف تظهر لوحدها بعد الرجوع
     stage.classList.add('closing');
     stage.classList.remove('on');
     document.body.classList.remove('lock');
-    setTimeout(function () {
+    clearTimeout(stageHideT);
+    stageHideT = setTimeout(function () {
       stage.hidden = true;
       stage.classList.remove('closing');
       if (lastCardEl && document.contains(lastCardEl)) { try { lastCardEl.focus({ preventScroll: true }); } catch (e) {} }
       // الإغلاق (بالزر أو بزر الرجوع) يرجّع دايمًا للشاشة الرئيسية، سواء اتفتحت البطاقة من العجلة أو من الشبكة
       if (restoreStart) showStart();
+      syncLock();
     }, 240);
   }
 
@@ -881,12 +917,18 @@
     if (e && e.propertyName === 'max-height' && !stage.hidden) fitFaida();
   });
 
+  var styleSaveT = 0, liveRaf = 0;
   function refreshCardStyle() {
     ensureCardFont();
     ensureCardBg();
     applyCardStyle();
-    saveCardStyle();
-    if (!stage.hidden) { fitFaida(); paintLive(current); }
+    /* كتابة واحدة بعد ما السلايدر يهدى، ورسم واحد في الفریم الواحد */
+    clearTimeout(styleSaveT);
+    styleSaveT = setTimeout(saveCardStyle, 400);
+    if (!stage.hidden) {
+      fitFaida();
+      if (!liveRaf) liveRaf = requestAnimationFrame(function () { liveRaf = 0; if (!stage.hidden) paintLive(current); });
+    }
     if (stage && stage.classList.contains('styling')) paintPreview();
   }
 
@@ -907,7 +949,7 @@
     document.body.classList.add('lock');
     /* المعاينة: البطاقة بتاخد طولها الطبيعي (فالنص بيتوزّع زي الحقيقة) وبنصغّرها بصريًا */
     [0, 120, 260, 420, 700].forEach(function (ms) {
-      setTimeout(function () { if (!stage.hidden) { fitFaida(); fitPreview(); if (window.__growText) window.__growText(); } }, ms);
+      setTimeout(function () { if (!stage.hidden && styleSheet && !styleSheet.hidden) { fitFaida(); fitPreview(); if (window.__growText) window.__growText(); } }, ms);
     });
     /* متابعة قصيرة لحد ما حركة اللوحة والخطوط تستقر */
     var ticks = 0, iv = setInterval(function () {
@@ -1562,17 +1604,22 @@
     if (styleSheet && !styleSheet.hidden) { closeStyleSheet(); return; }   /* خطوة واحدة: اقفل الشيت الأول */
     if (backToStudio) {
       backToStudio = false;
+      var r = studioReturn; studioReturn = null;
       stage.classList.remove('on');
-      stage.hidden = true;
-      actions.hidden = false;
-      if (document.body.classList.contains('lock')) document.body.classList.remove('lock');
-      studioEl.hidden = false;
-      if (studioReturn) {
-        var r = studioReturn; studioReturn = null;
-        openStudioView(r.i);
-        requestAnimationFrame(function () { studioScroll.scrollTop = r.top; });
-        setTimeout(function () { studioScroll.scrollTop = r.top; }, 80);
-      }
+      stage.classList.add('closing');
+      clearTimeout(stageHideT);
+      stageHideT = setTimeout(function () {
+        stage.hidden = true;
+        stage.classList.remove('closing');
+        actions.hidden = false;
+        studioEl.hidden = false;
+        if (r) {
+          openStudioView(r.i, true);
+          requestAnimationFrame(function () { studioScroll.scrollTop = r.top; });
+          setTimeout(function () { studioScroll.scrollTop = r.top; }, 80);
+        }
+        syncLock();
+      }, 240);
       return;
     }
     navHome();
@@ -1838,6 +1885,7 @@
     if (!studioView.hidden) closeStudioView();
     studioEl.hidden = true;
     if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
+    clearTimeout(stageHideT);
     stage.hidden = false;
     actions.hidden = true;
     card.className = 'card skeleton';
@@ -1855,6 +1903,7 @@
 
   /* ---------- تحرير الحجوزات عند الخروج ---------- */
   window.addEventListener('pagehide', function () {
+    try { saveCardStyle(); } catch (e) {}
     try {
       if (navigator.sendBeacon) {
         navigator.sendBeacon('/api/release', new Blob([JSON.stringify({ sid: sid })], { type: 'application/json' }));
@@ -2036,12 +2085,14 @@
       spinBtn.textContent = 'أدِر العجلة';
       var pos = wheelNums[k];
       startEl.setAttribute('data-landed', String(pos));
-      sfxStop();
+      if (!wheelScreen.hidden) sfxStop();
       setTimeout(function () {
         /* لو المستخدم خرج من شاشة العجلة قبل ما توقف، ما نفتحش بطاقة من وراه */
         if (wheelScreen.hidden) return;
         openPos(pos, null);
-        setTimeout(hideStart, 320);
+        /* إخفاء الافتتاحية مربوط بإن البطاقة فعلًا مفتوحة — وإلا لو رجع للرئيسية
+           في نفس اللحظة، الافتتاحية كانت بتختفي ويقعد على الشبكة لوحدها */
+        setTimeout(function () { if (!stage.hidden) hideStart(); }, 320);
       }, 900);
     }, 4400);
   }
@@ -2147,9 +2198,25 @@
     if (isStandalone()) return;
     if (installCount() >= 3) return;
     if (!installPrompt && !isIOS()) return;
+    /* البانر ما يظهرش فوق شاشة تانية (استوديو/عارض/شيت): لو إحنا مش في الرئيسية بنستنى */
+    if (!installHomeReady()) { if (installWait++ < 40) setTimeout(maybeShowInstall, 2500); return; }
     installShown = true;
-    installBump();
-    setTimeout(function () { installBar.hidden = false; }, 1400);
+    setTimeout(function () {
+      if (!installHomeReady()) { installShown = false; return; }
+      installBump();
+      installBar.hidden = false;
+    }, 1400);
+  }
+  var installWait = 0;
+  function installHomeReady() {
+    if (!startEl || startEl.hidden) return false;
+    if (wheelScreen && !wheelScreen.hidden) return false;
+    for (var i = 0; i < LOCK_IDS.length; i++) {
+      if (LOCK_IDS[i] === 'start') continue;
+      var el = document.getElementById(LOCK_IDS[i]);
+      if (el && !el.hidden) return false;
+    }
+    return true;
   }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); installPrompt = e; maybeShowInstall();
@@ -2242,6 +2309,7 @@
     letterCardOpen = true;
     /* البطاقة كانت بتترسم جوه حاوية الصفحة فمتغطيش الشاشة — بننقلها لجسم الصفحة نفسه. */
     if (stage && stage.parentElement !== document.body) document.body.appendChild(stage);
+    clearTimeout(stageHideT);
     stage.hidden = false;
     actions.hidden = true;
     card.className = 'card skeleton';
@@ -2647,45 +2715,59 @@
     return { id: c[0], text: c[1] || '', src: c[2] || '' };
   }
 
+  function makeStudioItem(i) {
+    var c0 = studioData[i] || [];
+    var txt0 = String(c0[1] || '');
+    var kind0 = cardKind(txt0, '');
+    var fig = document.createElement('figure');
+    fig.className = 'studio-item' + (kind0 ? ' kind-' + kind0 : '');
+    fig.setAttribute('data-i', i);
+    fig.setAttribute('tabindex', '0');
+    fig.setAttribute('role', 'button');
+    fig.setAttribute('aria-label', 'افتح البطاقة رقم ' + ar(i + 1));
+    /* تقدير الارتفاع من طول النص عشان الكارت ما يقفزش لما النص يتحمّل */
+    var est = 52 + Math.ceil(txt0.replace(/\s+/g, ' ').length / 21) * 18.6;
+    fig.style.minHeight = Math.max(120, Math.min(760, Math.round(est))) + 'px';
+    var face = document.createElement('div');
+    face.className = 'studio-face';
+    var head = document.createElement('div');
+    head.className = 'studio-head';
+    var no = document.createElement('span');
+    no.className = 'studio-no';
+    no.textContent = ar(i + 1);
+    var pen = document.createElement('button');
+    pen.type = 'button';
+    pen.className = 'studio-pen';
+    pen.setAttribute('data-pen', String(i));
+    pen.setAttribute('aria-label', 'تخصيص البطاقة رقم ' + ar(i + 1));
+    pen.innerHTML = '&#9998;';
+    head.appendChild(no);
+    head.appendChild(pen);
+    fig.appendChild(head);
+    fig.appendChild(face);
+    return fig;
+  }
+
+  /* البناء على دفعات: ١١١٩٧ بطاقة مرة واحدة كانت بتجمّد الشاشة (~٧٧٠ مللي).
+     الدفعات بتطلع نفس الـDOM بالحرف، لكن الصفحة تفضل مستجيبة وبتستقبل اللمس. */
+  var studioBuildTok = 0;
   function buildStudio() {
-    var frag = document.createDocumentFragment();
-    for (var i = 0; i < studioData.length; i++) {
-      var c0 = studioData[i] || [];
-      var txt0 = String(c0[1] || '');
-      var kind0 = cardKind(txt0, '');
-      var fig = document.createElement('figure');
-      fig.className = 'studio-item' + (kind0 ? ' kind-' + kind0 : '');
-      fig.setAttribute('data-i', i);
-      fig.setAttribute('tabindex', '0');
-      fig.setAttribute('role', 'button');
-      fig.setAttribute('aria-label', 'افتح البطاقة رقم ' + ar(i + 1));
-      /* تقدير الارتفاع من طول النص عشان الكارت ما يقفزش لما النص يتحمّل */
-      var est = 52 + Math.ceil(txt0.replace(/\s+/g, ' ').length / 21) * 18.6;
-      fig.style.minHeight = Math.max(120, Math.min(760, Math.round(est))) + 'px';
-      var face = document.createElement('div');
-      face.className = 'studio-face';
-      var head = document.createElement('div');
-      head.className = 'studio-head';
-      var no = document.createElement('span');
-      no.className = 'studio-no';
-      no.textContent = ar(i + 1);
-      var pen = document.createElement('button');
-      pen.type = 'button';
-      pen.className = 'studio-pen';
-      pen.setAttribute('data-pen', String(i));
-      pen.setAttribute('aria-label', 'تخصيص البطاقة رقم ' + ar(i + 1));
-      pen.innerHTML = '&#9998;';
-      head.appendChild(no);
-      head.appendChild(pen);
-      fig.appendChild(head);
-      fig.appendChild(face);
-      frag.appendChild(fig);
-    }
+    var tok = ++studioBuildTok;
+    stopFillRest();
     studioScroll.innerHTML = '';
-    studioScroll.appendChild(frag);
     studioScroll.scrollTop = 0;
-    fillStudioFacesNear();
-    updateStudioCount();
+    var i = 0, BATCH = 240, first = true;
+    function step() {
+      if (tok !== studioBuildTok) return;
+      var frag = document.createDocumentFragment();
+      var end = Math.min(studioData.length, i + BATCH);
+      for (; i < end; i++) frag.appendChild(makeStudioItem(i));
+      studioScroll.appendChild(frag);
+      if (first) { first = false; fillStudioFacesNear(); updateStudioCount(); }
+      if (i < studioData.length) setTimeout(step, 0);
+      else { fillStudioFacesNear(); updateStudioCount(); }
+    }
+    step();
   }
 
   /* المصغّرات بتترسم بـ toDataURL مباشرة (متزامن، ما بيرجعش رد ضايع) وبطابور هادي
@@ -2801,17 +2883,44 @@
     fig.dataset.filled = '1';
   }
 
-  /* يملأ الكروت الظاهرة (واللي قريبة) نص حقيقي — من غير صور ولا رسم كانفس */
+  /* يملأ الكروت الظاهرة (واللي قريبة) نص حقيقي — من غير صور ولا رسم كانفس.
+     قبل كده كان بيقرأ offsetTop لكل ١١١٩٧ بطاقة في كل نداء (~١.٥ ثانية تجميد عند كل فتحة
+     للاستوديو). دلوقتي: بحث ثنائي على أول بطاقة في الشاشة + تعبئة النافذة القريبة،
+     والباقي بيتعبّى في الخلفية على دفعات هادية — نفس النتيجة النهائية بالحرف. */
   function fillStudioFacesNear() {
     if (!studioData) return;
     var items = studioScroll.querySelectorAll('.studio-item');
-    var top = studioScroll.scrollTop, vh = studioScroll.clientHeight || window.innerHeight;
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].dataset.filled === '1') continue;
-      var y = items[i].offsetTop;
-      if (y > top - 900 && y < top + vh + 900) fillStudioFace(items[i]);
+    if (!items.length) return;
+    var rootTop = studioScroll.getBoundingClientRect().top;
+    var lo = 0, hi = items.length - 1, first = 0;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (items[mid].getBoundingClientRect().bottom > rootTop) { first = mid; hi = mid - 1; }
+      else { lo = mid + 1; }
     }
+    var from = Math.max(0, first - 24), to = Math.min(items.length, first + 48);
+    for (var i = from; i < to; i++) {
+      if (items[i].dataset.filled !== '1') fillStudioFace(items[i]);
+    }
+    fillRestSoon();
   }
+
+  var fillRestT = 0;
+  function fillRestSoon() {
+    if (fillRestT) return;
+    fillRestT = setTimeout(function () {
+      fillRestT = 0;
+      if (!studioData || studioEl.hidden) return;
+      var items = studioScroll.querySelectorAll('.studio-item');
+      var n = 0;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].dataset.filled === '1') continue;
+        fillStudioFace(items[i]);
+        if (++n >= 120) { fillRestSoon(); return; }
+      }
+    }, 60);
+  }
+  function stopFillRest() { if (fillRestT) { clearTimeout(fillRestT); fillRestT = 0; } }
   var studioScrollT = 0;
   studioScroll.addEventListener('scroll', function () {
     if (studioScrollT) return;
@@ -2875,6 +2984,7 @@
 
   function closeStudio(instant) {
     if (studioEl.hidden) return;
+    stopFillRest();
     closeStudioView(true);
     studioEl.hidden = true;
     if (studioIO) { studioIO.disconnect(); studioIO = null; }
@@ -2882,10 +2992,10 @@
   }
 
   /* ---------- عارض بطاقة من الاستوديو: مشاركة وحفظ ---------- */
-  function openStudioView(i) {
+  function openStudioView(i, noPush) {
     if (!studioData || !studioData.length) return;
     if (i < 0 || i >= studioData.length) return;
-    if (studioView.hidden) navPush();
+    if (studioView.hidden && !noPush) navPush();
     studioViewIndex = i;
     studioView.hidden = false;
     document.body.classList.add('lock');
@@ -3018,7 +3128,7 @@
   }
 
   // مدخل تاريخ إضافي فوق تحميل الصفحة: أول رجوع يفضل في الرئيسية بدل ما يخرج من الموقع
-  try { history.pushState({ dq: 'home' }, ''); } catch (e) {}
+  try { history.pushState({ dq: 0 }, ''); } catch (e) {}
 
   boot();
 
