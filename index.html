@@ -36,9 +36,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
 <link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css?v=26">
-<link rel="stylesheet" href="assets/css/style.css?v=26">
-<link rel="stylesheet" href="assets/css/notif.css?v=26">
+<link rel="stylesheet" href="assets/css/fonts.css?v=27">
+<link rel="stylesheet" href="assets/css/style.css?v=27">
+<link rel="stylesheet" href="assets/css/notif.css?v=27">
 </head>
 <body>
 <noscript>
@@ -269,7 +269,7 @@
   <div class="sheet-back" id="sheetBack"></div>
   <div class="sheet-panel">
     <h2 class="sheet-title" id="sheetTitle">اختر الكتب</h2>
-    <p class="sheet-hint" id="sheetHint">الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.</p>
+    <p class="sheet-hint" id="sheetHint">الكتب المختارة هي التي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتبقى محفوظة على جهازك إلى أن تغيّرها.</p>
     <div class="sheet-tools">
       <button id="selAll" class="tool-btn" type="button">حدد الكل</button>
       <button id="selNone" class="tool-btn" type="button">إلغاء التحديد</button>
@@ -330,16 +330,9 @@
         <input class="st-range" type="range" id="stStrokeW" min="0" max="6" step="1" value="0">
       </section>
       <section class="st-sec">
-        <span class="st-lbl">نص البطاقة <b id="stTextHint">تعديل</b></span>
-        <textarea id="stText" class="st-textarea" rows="3" placeholder="اكتب نص البطاقة هنا…"></textarea>
-        <div class="st-row">
-          <button type="button" id="stTextReset" class="tool-btn">استرجاع النص الأصلي</button>
-        </div>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">ستايلات محفوظة</span>
+        <span class="st-lbl">الأنماط المحفوظة</span>
         <div class="st-row st-presets" id="stPresets"></div>
-        <button type="button" id="stSavePreset" class="btn btn-go st-save-preset">حفظ هذا الستايل</button>
+        <button type="button" id="stSavePreset" class="btn btn-go st-save-preset">حفظ هذا النمط</button>
       </section>
     </div>
     <div class="st-actions">
@@ -442,9 +435,9 @@
 <div id="toast" class="toast" hidden></div>
 <canvas id="canvas" width="1080" height="1350" hidden></canvas>
 
-<script src="assets/js/app.js?v=26"></script>
-<script defer src="assets/js/notif.js?v=26"></script>
-<script src="assets/js/ilm.js?v=26"></script>
+<script src="assets/js/app.js?v=27"></script>
+<script defer src="assets/js/notif.js?v=27"></script>
+<script src="assets/js/ilm.js?v=27"></script>
 <script>
 /* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
    (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة

@@ -492,21 +492,11 @@
   })();
 
   /* تعديل نص البطاقة من المستخدم — محفوظ على الجهاز لكل بطاقة */
-  var TEXT_KEY = 'dq-text-edits';
-  var textEdit = {};
-  try { var _te = localStorage.getItem(TEXT_KEY); if (_te) textEdit = JSON.parse(_te) || {}; } catch (e) { textEdit = {}; }
-  function cardKey(d) {
-    if (!d) return '';
-    if (typeof d.id === 'number') return 'i' + d.id;
-    if (d.pos) return 'p' + d.pos + '-' + (d.book || 0);
-    return '';
-  }
+  /* نص البطاقة الأصلي ثابت: مفيش أي تعديل عليه من لوحة التخصيص، وأي تعديل قديم محفوظ على الجهاز بيتمسح */
+  try { localStorage.removeItem('dq-text-edits'); } catch (e) {}
   function cardText(d) {
-    var k = cardKey(d);
-    var v = k && textEdit[k];
-    return (typeof v === 'string' && v.trim()) ? v : (d && d.text) || '';
+    return (d && d.text) || '';
   }
-  function saveTextEdit() { try { localStorage.setItem(TEXT_KEY, JSON.stringify(textEdit)); } catch (e) {} }
 
   var cardStyle = { bg: '', text: '', font: '', pat: '', img: '', blur: 0, shade: 0, size: 0, stroke: '', strokeW: 0 };
   loadCardStyle();
@@ -680,7 +670,7 @@
     ctx.restore();
   }
 
-  /* ---------- ستايلات محفوظة ---------- */
+  /* ---------- أنماط محفوظة ---------- */
   var PRESET_KEY = 'dq-card-presets';
   var presets = [];
   try { var _pp = localStorage.getItem(PRESET_KEY); if (_pp) presets = JSON.parse(_pp) || []; } catch (e) { presets = []; }
@@ -711,7 +701,7 @@
         '<button type="button" class="st-preset-apply" data-preset="' + i + '" style="border:0;background:transparent;font:inherit;color:inherit">' + esc(p.name) + '</button>' +
         '<button type="button" class="st-preset-x" data-del="' + i + '" aria-label="حذف">×</button></span>';
     }
-    if (!html) html = '<span class="st-hint-mini">مفيش ستايلات محفوظة لسه — ظبط الشكل ودوس «حفظ هذا الستايل».</span>';
+    if (!html) html = '<span class="st-hint-mini">لا توجد أنماط محفوظة بعد — اضبط الشكل ثم اضغط «حفظ هذا النمط».</span>';
     stPresets.innerHTML = html;
   }
 
@@ -721,7 +711,7 @@
   var stBgs = $('stBgs'), stFontTabs = $('stFontTabs');
   var stPalette = $('stPalette'), stStroke = $('stStroke'), stStrokeW = $('stStrokeW'), stStrokeVal = $('stStrokeVal');
   var cardPreview = $('cardPreview');
-  var stText = $('stText'), stTextReset = $('stTextReset'), stPresets = $('stPresets'), stSavePreset = $('stSavePreset');
+  var stPresets = $('stPresets'), stSavePreset = $('stSavePreset');
   var STROKE_COLORS = ['#FFFDF7', '#141220', '#C49A52', '#0B3A6C', '#14502F'];
   var PALETTE = ['#1E1B2E', '#FFFDF7', '#0B3A6C', '#14502F', '#7A1F2B', '#4A2A12', '#3B2A5A', '#FBF3DF'];
   var stBlur = $('stBlur'), stBlurVal = $('stBlurVal');
@@ -817,7 +807,6 @@
       }
       stStroke.innerHTML = sh;
     }
-    if (stText) { stText.value = current ? cardText(current) : ''; if (window.__growText) window.__growText(); }
     renderPresets();
     if (stStrokeW) stStrokeW.value = cardStyle.strokeW;
     if (stStrokeVal) stStrokeVal.textContent = cardStyle.stroke && cardStyle.strokeW ? (ar(cardStyle.strokeW) + 'px') : 'بدون';
@@ -949,7 +938,7 @@
     document.body.classList.add('lock');
     /* المعاينة: البطاقة بتاخد طولها الطبيعي (فالنص بيتوزّع زي الحقيقة) وبنصغّرها بصريًا */
     [0, 120, 260, 420, 700].forEach(function (ms) {
-      setTimeout(function () { if (!stage.hidden && styleSheet && !styleSheet.hidden) { fitFaida(); fitPreview(); if (window.__growText) window.__growText(); } }, ms);
+      setTimeout(function () { if (!stage.hidden && styleSheet && !styleSheet.hidden) { fitFaida(); fitPreview(); } }, ms);
     });
     /* متابعة قصيرة لحد ما حركة اللوحة والخطوط تستقر */
     var ticks = 0, iv = setInterval(function () {
@@ -1049,33 +1038,6 @@
     if (cardStyle.strokeW && !cardStyle.stroke) cardStyle.stroke = '#FFFDF7';
     refreshCardStyle(); renderStyleUI();
   });
-  var textT = 0;
-  function growText() {
-    if (!stText) return;
-    stText.style.height = 'auto';
-    var max = Math.round(window.innerHeight * 0.34);
-    stText.style.height = Math.min(stText.scrollHeight + 4, max) + 'px';
-  }
-  window.__growText = growText;
-  if (stText) stText.addEventListener('input', function () {
-    if (stage && stage.classList.contains('styling')) setTimeout(paintPreview, 30);
-    if (!current) return;
-    var k = cardKey(current), v = this.value;
-    clearTimeout(textT);
-    textT = setTimeout(function () {
-      if (v.trim()) textEdit[k] = v; else delete textEdit[k];
-      saveTextEdit();
-      try { renderCard(current); } catch (e) {}
-    }, 320);
-  });
-  if (stTextReset) stTextReset.addEventListener('click', function () {
-    if (!current) return;
-    delete textEdit[cardKey(current)];
-    saveTextEdit();
-    if (stText) { stText.value = current.text; if (window.__growText) window.__growText(); }
-    try { renderCard(current); } catch (e) {}
-    toast('رجع النص الأصلي', 1800);
-  });
   if (stPresets) stPresets.addEventListener('click', function (e) {
     var del = e.target.closest('[data-del]');
     if (del) {
@@ -1087,18 +1049,18 @@
     if (ap) {
       var ai = +ap.getAttribute('data-preset');
       applyPreset(presets[ai]);
-      toast('اتطبّق الستايل «' + presets[ai].name + '»', 2000);
+      toast('اتطبّق النمط «' + presets[ai].name + '»', 2000);
     }
   });
   if (stSavePreset) stSavePreset.addEventListener('click', function () {
     var name = '';
-    try { name = window.prompt('اسم الستايل؟', 'ستايل ' + ar(presets.length + 1)); } catch (e) { name = ''; }
+    try { name = window.prompt('اسم النمط؟', 'نمط ' + ar(presets.length + 1)); } catch (e) { name = ''; }
     if (name === null) return;
-    name = (name || '').trim() || ('ستايل ' + ar(presets.length + 1));
+    name = (name || '').trim() || ('نمط ' + ar(presets.length + 1));
     presets.push({ name: name.slice(0, 24), style: JSON.parse(JSON.stringify(cardStyle)) });
     if (presets.length > 12) presets.shift();
     savePresets(); renderPresets();
-    toast('اتحفظ الستايل «' + name + '»', 2200);
+    toast('اتحفظ النمط «' + name + '»', 2200);
   });
   if (stBlur) stBlur.addEventListener('input', function () {
     cardStyle.blur = parseInt(this.value, 10) || 0;
@@ -1726,7 +1688,7 @@
     if (t) t.textContent = 'اختر الكتب';
     if (h) h.textContent = sheetMode === 'studio'
       ? 'البطاقات اللي بتظهر في «كل البطاقات» من الكتب المختارة بس. الاختيار محفوظ على جهازك، ومستقل عن اختيار الصفحة الرئيسية.'
-      : 'الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.';
+      : 'الكتب المختارة هي التي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتبقى محفوظة على جهازك إلى أن تغيّرها.';
     if (r) { r.hidden = false; r.textContent = 'المواسم والمناسبات ›'; r.classList.add('tool-btn-go'); }
     renderBooks();
   }
@@ -1773,7 +1735,7 @@
       ? 'كتب المواسم والمناسبات لوحدها (المحرم، رمضان، الحج، الأضحية…). اختيارها هنا مستقل، وبيرجع للكتب العادية من «رجوع للكتب».'
       : (sheetMode === 'studio'
         ? 'البطاقات اللي بتظهر في «كل البطاقات» من الكتب المختارة بس. الاختيار محفوظ على جهازك، ومستقل عن اختيار الصفحة الرئيسية.'
-        : 'الكتب المختارة هي اللي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتفضل محفوظة على جهازك لحد ما تغيّرها.');
+        : 'الكتب المختارة هي التي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتبقى محفوظة على جهازك إلى أن تغيّرها.');
     if (rEl) {
       rEl.hidden = false;
       rEl.textContent = seasonPart ? '‹ رجوع للكتب' : 'المواسم والمناسبات ›';
