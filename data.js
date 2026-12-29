@@ -44,6 +44,11 @@ import { P51 } from './data/p51.js';
 import { P52 } from './data/p52.js';
 import { P53 } from './data/p53.js';
 import { P54 } from './data/p54.js';
+import { P55 } from './data/p55.js';
+import { P56 } from './data/p56.js';
+import { P57 } from './data/p57.js';
+import { P58 } from './data/p58.js';
+import { P59 } from './data/p59.js';
 
-export const CARDS = [].concat(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32, P33, P34, P46, P47, P48, P49, P50, P51, P52, P53, P54);
+export const CARDS = [].concat(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32, P33, P34, P46, P47, P48, P49, P50, P51, P52, P53, P54, P55, P56, P57, P58, P59);
 export { BOOKS, COUNTS };
