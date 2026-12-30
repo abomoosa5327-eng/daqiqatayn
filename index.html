@@ -1,18 +1,42 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<style>html{background:#FBF3DF}html.dark{background:#12141A}</style>
-<script>(function(){try{var t=localStorage.getItem("dq-theme");if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دقيقتين — فائدة في دقيقتين</title>
 <meta name="description" content="بطاقات فوائد مختارة: اختر رقمًا تُفتح لك بطاقة فيها فائدة، واحفظها على جهازك أو شاركها.">
 <meta name="theme-color" content="#FBF3DF">
-<link rel="canonical" href="https://daqiqatayn.pages.dev/">
+<script>
+/* قبل أول ظهور: الوضع الليلي، ثم التقاط ما قد يسبق اكتمال التحميل (ضغطة، أو عرض التثبيت) */
+try { if (localStorage.getItem('dq-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.dqInstall = e; dispatchEvent(new Event('dq-install')); });
+document.addEventListener('click', function (e) { var b = !window.dqReady && e.target.closest('[data-go]'); if (b) window.dqEarly = b.dataset.go; }, true);
+/* إن اكتملت الصفحة ولم يعمل ملفها الرئيسي (انقطاع أو نسخة تالفة): تنظيف المحفوظ وإعادة التحميل مرة واحدة */
+addEventListener('load', function () {
+  if (window.dqReady || !navigator.onLine || !window.caches || sessionStorage.getItem('dq-heal')) return;
+  sessionStorage.setItem('dq-heal', '1');
+  caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).then(function () { location.reload(); });
+});
+</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/title.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/lalezar-ar.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/scheherazade-ar.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-700-ar.woff2">
+<link rel="stylesheet" href="assets/css/style.css">
+<script type="module" src="assets/js/main.js"></script>
+<link rel="modulepreload" href="assets/js/util.js">
+<link rel="modulepreload" href="assets/js/nav.js">
+<link rel="modulepreload" href="assets/js/sound.js">
+<link rel="modulepreload" href="assets/js/data.js">
+<link rel="modulepreload" href="assets/js/book-format.js">
+<link rel="modulepreload" href="assets/js/home.js">
+<link rel="modulepreload" href="assets/js/home-data.js">
+<link rel="modulepreload" href="assets/js/install.js">
+<link rel="modulepreload" href="assets/js/updates.js">
+<link rel="modulepreload" href="assets/js/version.js">
 <link rel="icon" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/logo-192.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="manifest" href="assets/site.webmanifest">
-
 <!-- المشاركة على واتساب وتليجرام: بدونها يظهر الرابط بلا صورة ولا وصف -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="دقيقتين">
@@ -29,451 +53,262 @@
 <meta name="twitter:title" content="دقيقتين — فائدة في دقيقتين">
 <meta name="twitter:description" content="اختر رقمًا تُفتح لك بطاقة فيها فائدة تُقرأ في دقيقتين، ولكل زيارة توزيع جديد.">
 <meta name="twitter:image" content="https://daqiqatayn.pages.dev/assets/img/og.png">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/arefruqaa-700-arabic.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/lalezar-zrfl0HLVx-HwTP82YaL4IxL0.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/scheherazadenew-4UaerFhTvxVnHDvUkUiHg8jprP4DM79DLlQI-bKn.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iura6YBj_oCad4k1nzSBC45I.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l8KiHrRpiYlJ.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/tajawal-Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2">
-<link rel="preload" as="image" href="assets/img/logo.webp">
-<link rel="stylesheet" href="assets/css/fonts.css?v=27">
-<link rel="stylesheet" href="assets/css/style.css?v=27">
-<link rel="stylesheet" href="assets/css/notif.css?v=27">
 </head>
 <body>
-<noscript>
-  <p class="noscript">هذا الموقع يحتاج تشغيل الجافاسكربت في المتصفح لعرض بطاقات الفوائد. فعّله ثم أعد تحميل الصفحة.</p>
-</noscript>
 
-<div class="page" id="page" hidden>
-
-  <header class="head">
-    <button id="homeBtn" class="brand-btn" type="button" aria-label="العودة إلى الشاشة الرئيسية">
-      <img class="brand-logo" src="assets/img/logo.webp" alt="شعار دقيقتين" width="96" height="96">
-      <span class="brand-text">
-        <span class="brand-name">دقيقتين</span>
-        <span class="brand-sub">فائدة في دقيقتين</span>
-      </span>
-    </button>
-  </header>
-
-  <div class="bar">
-    <span class="count" id="count">—</span>
-  </div>
-
-  <p class="hint">اختر رقمًا فتُفتح لك بطاقة فيها فائدة، ولكل زيارة توزيع جديد.</p>
-
-  <main id="deck" class="deck" aria-label="بطاقات الفوائد"></main>
-  <div id="sentinel" class="sentinel"></div>
-
-</div>
-
-<div id="start" class="start" hidden>
-  <div class="start-back" id="startBack"></div>
-  <div class="start-panel landing">
-    <div class="frame" id="frame">
-
-    <header class="top-actions site-header">
-      <button id="themeBtn" class="share-site theme-btn" type="button" aria-label="تبديل الوضع المظلم">
+<!-- الرئيسية -->
+<main id="home" class="screen home">
+  <div class="frame">
+    <header class="site-header">
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="التبديل إلى الوضع الليلي">
         <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span>الوضع</span>
       </button>
     </header>
 
-    <div id="landingTop" class="landing-top">
-    <section class="ilm-card" id="ilmCard" aria-label="بطاقات في فضل العلم ونشره">
-      <div class="ilm-top">
-        <span class="ilm-badge" id="ilmBadge"></span>
-        <button class="ilm-next" id="ilmNext" type="button" aria-label="بطاقة أخرى">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>
-      <p class="ilm-text" id="ilmText"></p>
-      <p class="ilm-ref" id="ilmRef"></p>
-    </section>
+    <noscript><p class="noscript">يحتاج هذا الموقع إلى تشغيل الجافاسكربت في المتصفح لعرض بطاقات الفوائد. فعّله ثم أعد تحميل الصفحة.</p></noscript>
 
-    <div class="ilm-timer-row">
+    <div class="landing-top">
+      <button type="button" class="ilm-card is-out" id="ilmCard" aria-label="بطاقة في فضل العلم ونشره، اضغط لعرض بطاقة أخرى">
+        <span class="ilm-top"><span class="ilm-badge" id="ilmBadge"></span><span class="ilm-next" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+        <span class="ilm-text" id="ilmText"></span>
+        <span class="ilm-ref" id="ilmRef"></span>
+      </button>
       <button class="ilm-timer" id="ilmTimer" type="button" aria-label="عدّاد دقيقتين">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.2" r="7.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9.2v4.2l2.7 1.6M9.4 3.2h5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
         <span id="ilmTimerText">٢:٠٠</span>
       </button>
-    </div>
 
-      <div class="landing-brand">
-        <img class="landing-mark" src="assets/img/logo.webp" alt="شعار دقيقتين — فائدة في دقيقتين" width="96" height="96">
-      </div>
-
+      <img class="landing-mark" src="assets/img/logo.webp" alt="شعار دقيقتين — فائدة في دقيقتين" width="96" height="96">
       <h1 class="landing-title">المجالس العامرة</h1>
       <div class="landing-rule" aria-hidden="true"><i></i><b></b><i></i></div>
-
       <p class="intro">حتى تبقى قلوبنا يقظة، ونفوسنا حذرة، وأرواحنا مستعدة، كان لازمًا علينا خاصة في زمن المشغلات والملهيات والتفاهات والمشتتات أن يكون لنا فوائد في مجالسنا <span class="hl">ولو في دقيقتين</span> نحيي بها غفلة القلوب، ونشحذ بها الهمم ونقترب بها إلى علام الغيوب.</p>
-
       <div class="hadith">
         <span class="cap">حديث المجلس</span>
         <p><span class="who">قال ﷺ:</span> «ما جلس قومٌ مجلسًا لم يذكُروا اللهَ فيه ولم يُصلّوا على نبيِّهم إلا كان عليهم تِرَةً، فإن شاء عذَّبهم وإن شاء غفر لهم»</p>
       </div>
     </div>
 
-    <div class="choices" id="choices">
-      <button id="optBooks" class="choice choice-books" type="button">
-        <span class="choice-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="books-ico"><path d="M3.6 5.4A1.9 1.9 0 0 1 5.5 3.5h2.9v17H5.5a1.9 1.9 0 0 1-1.9-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.6 4.3h3v16.2h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14.9 5.6 3.1.8-3.5 14-3.1-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="choice-text">
-          <span class="choice-title">اختر الكتب</span>
-          <span class="choice-desc" id="choiceBooksDesc">حدد الكتب التي تظهر في (أدر العجلة، اختر حرفًا، اختر رقمًا)</span>
-        </span>
+    <nav class="choices" aria-label="أقسام الموقع">
+      <button type="button" class="choice choice-books" data-go="books">
+        <span class="choice-art" aria-hidden="true"><svg viewBox="0 0 24 24" class="books-ico"><path d="M3.6 5.4A1.9 1.9 0 0 1 5.5 3.5h2.9v17H5.5a1.9 1.9 0 0 1-1.9-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.6 4.3h3v16.2h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14.9 5.6 3.1.8-3.5 14-3.1-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        <span class="choice-text"><span class="choice-title">اختر الكتب</span><span class="choice-desc">حدّد الكتب التي تظهر في (أدِر العجلة، اختر حرفًا، اختر رقمًا)</span></span>
       </button>
-
-      <button id="optWheel" class="choice" type="button">
-        <span class="choice-art" aria-hidden="true"><canvas id="wheelThumb" width="240" height="240"></canvas></span>
-        <span class="choice-text">
-          <span class="choice-title">أدِر العجلة</span>
-          <span class="choice-desc">عجلة المجلس تظهر لك فائدة</span>
-        </span>
+      <button type="button" class="choice" data-go="wheel">
+        <span class="choice-art" aria-hidden="true"><svg class="wheel-ico" viewBox="0 0 48 48"><g stroke="#FFFCF4" stroke-width=".7"><path d="M24 24 17.79 0.82A24 24 0 0 1 30.21 0.82z" fill="#0B3A6C"/><path d="M24 24 30.21 0.82A24 24 0 0 1 40.97 7.03z" fill="#0F7A4A"/><path d="M24 24 40.97 7.03A24 24 0 0 1 47.18 17.79z" fill="#B82828"/><path d="M24 24 47.18 17.79A24 24 0 0 1 47.18 30.21z" fill="#A9761B"/><path d="M24 24 47.18 30.21A24 24 0 0 1 40.97 40.97z" fill="#2D7FB8"/><path d="M24 24 40.97 40.97A24 24 0 0 1 30.21 47.18z" fill="#7A3E8F"/><path d="M24 24 30.21 47.18A24 24 0 0 1 17.79 47.18z" fill="#B5541F"/><path d="M24 24 17.79 47.18A24 24 0 0 1 7.03 40.97z" fill="#0E6B6B"/><path d="M24 24 7.03 40.97A24 24 0 0 1 0.82 30.21z" fill="#8A2F4E"/><path d="M24 24 0.82 30.21A24 24 0 0 1 0.82 17.79z" fill="#3B5A1F"/><path d="M24 24 0.82 17.79A24 24 0 0 1 7.03 7.03z" fill="#0B3A6C"/><path d="M24 24 7.03 7.03A24 24 0 0 1 17.79 0.82z" fill="#0F7A4A"/></g><circle cx="24" cy="24" r="6.2" fill="#FFFCF4"/></svg></span>
+        <span class="choice-text"><span class="choice-title">أدِر العجلة</span><span class="choice-desc">عجلة المجلس تظهر لك فائدة</span></span>
       </button>
-
-      <button id="optGrid" class="choice" type="button">
-        <span class="choice-art" aria-hidden="true">
-          <span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        </span>
-        <span class="choice-text">
-          <span class="choice-title">اختر رقمًا</span>
-          <span class="choice-desc">افتح شبكة الأرقام واختر</span>
-        </span>
+      <button type="button" class="choice" data-go="grid">
+        <span class="choice-art" aria-hidden="true"><span class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+        <span class="choice-text"><span class="choice-title">اختر رقمًا</span><span class="choice-desc">افتح شبكة الأرقام واختر</span></span>
       </button>
-
-      <button id="optLetter" class="choice" type="button">
+      <button type="button" class="choice" data-go="letters">
         <span class="choice-art" aria-hidden="true"><span class="letter-art">أ</span></span>
-        <span class="choice-text">
-          <span class="choice-title">اختر حرفًا</span>
-          <span class="choice-desc">الجواب يبدأ بالحرف المختار</span>
-        </span>
+        <span class="choice-text"><span class="choice-title">اختر حرفًا</span><span class="choice-desc">الجواب يبدأ بالحرف المختار</span></span>
       </button>
-
-      <button id="optGames" class="choice" type="button">
-        <span class="choice-art" aria-hidden="true"><span class="xo-art"><i>✕</i><i>◯</i></span></span>
-        <span class="choice-text">
-          <span class="choice-title">فاصل تنشيطي</span>
-          <span class="choice-desc">مسابقة لتنشيط الذاكرة</span>
-        </span>
+      <button type="button" class="choice" data-go="games">
+        <span class="choice-art" aria-hidden="true"><span class="xo-art"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="3.6"/></svg></span></span>
+        <span class="choice-text"><span class="choice-title">فاصل تنشيطي</span><span class="choice-desc">مسابقة لتنشيط الذاكرة</span></span>
       </button>
-
-      <button id="optStudio" class="choice choice-studio" type="button">
-        <span class="choice-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="studio-ico"><rect x="7" y="3.5" width="12" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5 6.5v12.2A2.3 2.3 0 0 0 7.3 21H15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 7.5h6M10 11h6M10 14.5h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </span>
-        <span class="choice-text">
-          <span class="choice-title">كل البطاقات</span>
-          <span class="choice-desc">جميع البطاقات كصور جاهزة تنقّل بينها وشاركها</span>
-        </span>
+      <button type="button" class="choice choice-studio" data-go="studio">
+        <span class="choice-art" aria-hidden="true"><svg viewBox="0 0 24 24" class="studio-ico"><rect x="7" y="3.5" width="12" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5 6.5v12.2A2.3 2.3 0 0 0 7.3 21H15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 7.5h6M10 11h6M10 14.5h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        <span class="choice-text"><span class="choice-title">كل البطاقات</span><span class="choice-desc">جميع البطاقات كصور جاهزة تنقّل بينها وشاركها</span></span>
       </button>
+    </nav>
 
-    </div>
-
-      <div class="bottom-block">
-        
-
+    <div class="bottom-block">
       <section class="rm-card" id="rmCard" aria-label="العدّ التنازلي لرمضان">
         <span class="rm-orn" aria-hidden="true"><svg viewBox="0 0 54 10"><path d="M2 5h16M36 5h16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M27 1.7 30.3 5 27 8.3 23.7 5z" fill="currentColor"/></svg></span>
-        <h2 class="rm-h" id="rmHead">اقترب رمضان <span class="rm-y" id="rmYear"></span> هـ، اللهم بلّغنا رمضان!</h2>
-        <p class="rm-line" id="rmLine">جارٍ حساب الوقت المتبقي…</p>
+        <h2 class="rm-h" id="rmHead"></h2>
+        <p class="rm-line" id="rmLine"></p>
         <div class="rm-count">
           <div class="rm-c"><b id="rmD">٠٠</b><span>يوم</span></div>
           <div class="rm-c"><b id="rmH">٠٠</b><span>ساعة</span></div>
           <div class="rm-c"><b id="rmM">٠٠</b><span>دقيقة</span></div>
           <div class="rm-c"><b id="rmS">٠٠</b><span>ثانية</span></div>
         </div>
-        <p class="rm-fine" id="rmFine">التاريخ تقديري وفق تقويم أم القرى، ويُثبَّت بدء الشهر بالرؤية الشرعية.</p>
+        <p class="rm-fine">التاريخ تقديري وفق تقويم أم القرى، ويُثبَّت بدء الشهر بالرؤية الشرعية.</p>
       </section>
 
-        <div class="bottom-acts">
-          <button id="shareSiteBtn" class="ba ba-share" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.5" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 10.7 15.2 7.3M8.8 13.3l6.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span>شارك الموقع</span>
-          </button>
-          <button id="notifOpen" class="ba ba-notif" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8v3.1L4.6 15.4h14.8l-1.6-3.3V9A5.8 5.8 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <span>إشعارات الفوائد</span>
-          </button>
-          <button id="ilmInstall" class="ba ba-install" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 18.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>تثبيت التطبيق</span>
-          </button>
-        </div>
-        <div class="site-logos">
-          <a class="site-logo" href="https://tasheeh-alfatiha.pages.dev" target="_blank" rel="noopener">
-            <span class="site-logo-ic"><img src="assets/img/dq-site-tasheeh.png" alt="تصحيح الفاتحة" width="96" height="96" loading="lazy" decoding="async"></span>
-            <span class="site-logo-n">تصحيح الفاتحة</span>
-          </a>
-          <a class="site-logo" href="https://khatma.islamic1.workers.dev/#/app" target="_blank" rel="noopener">
-            <span class="site-logo-ic"><img src="assets/img/dq-site-khatma.png" alt="ختمتين" width="96" height="96" loading="lazy" decoding="async"></span>
-            <span class="site-logo-n">ختمتين</span>
-          </a>
-        </div>
-
-        <div class="site-social">
-          <a class="ilm-soc ilm-soc-tg" href="https://t.me/dgegtyn" target="_blank" rel="noopener" aria-label="قناة التليجرام">
-          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M21.6 4.3 18.5 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7 12.1 2.5 10.7c-1-.3-1-1 .2-1.4l17.8-6.9c.8-.3 1.5.2 1.1 1.9z"/></svg>
-        </a>
-          <a class="ilm-soc ilm-soc-wa" href="https://whatsapp.com/channel/0029Vb8Uy73InlqHK4avdM1r" target="_blank" rel="noopener" aria-label="قناة الواتساب">
-          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.35-1.4a9.8 9.8 0 004.69 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.47 2 12.04 2zm5.76 14.06c-.24.68-1.4 1.3-1.94 1.36-.5.05-.96.07-1.5-.1a13.6 13.6 0 01-4.2-2.72 11.3 11.3 0 01-2.3-3.4c-.24-.6-.3-1.16-.16-1.7.13-.5.6-1.1.86-1.32.24-.22.5-.26.68-.26l.5.01c.16 0 .38-.06.58.44l.8 1.94c.07.16.11.34.02.53-.1.2-.44.62-.62.83-.1.12-.24.24-.1.5.14.26.6 1 1.28 1.6.86.8 1.6 1.06 1.84 1.18.24.12.38.1.52-.06.14-.16.6-.7.76-.94.16-.24.32-.2.54-.12l1.9.9c.24.12.4.18.46.28.06.1.06.6-.18 1.28z"/></svg>
-        </a>
-        </div>
-      <p class="ilm-note" id="ilmNote" hidden>مشاركة ← إضافة إلى الشاشة الرئيسية</p>
+      <div class="bottom-acts">
+        <button id="shareSiteBtn" class="ba" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.5" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 10.7 15.2 7.3M8.8 13.3l6.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>شارك الموقع</span></button>
+        <button data-go="notif" class="ba ba-notif" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8v3.1L4.6 15.4h14.8l-1.6-3.3V9A5.8 5.8 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>إشعارات الفوائد</span></button>
+        <button id="installBtn" class="ba" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 18.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>تثبيت التطبيق</span></button>
       </div>
+      <p class="install-note" id="installNote" role="status" hidden></p>
 
-
-    <div class="wheel-screen" id="wheelScreen" hidden>
-      <div class="wheel-wrap">
-        <canvas id="wheel" width="720" height="720" role="img" aria-label="عجلة الفوائد"></canvas>
-        <span class="wheel-pin" aria-hidden="true"></span>
+      <div class="site-logos">
+        <a class="site-logo" href="https://tasheeh-alfatiha.pages.dev" target="_blank" rel="noopener"><img src="assets/img/site-tasheeh.webp" alt="" width="66" height="66" loading="lazy" decoding="async"><span>تصحيح الفاتحة</span></a>
+        <a class="site-logo" href="https://khatma.islamic1.workers.dev/#/app" target="_blank" rel="noopener"><img src="assets/img/site-khatma.webp" alt="" width="66" height="66" loading="lazy" decoding="async"><span>ختمتين</span></a>
       </div>
-
-
-      <button id="spinBtn" class="btn btn-go spin-btn" type="button">أدِر العجلة</button>
-      <button id="backBtn" class="btn-ghost" type="button">العودة إلى الاختيار</button>
+      <div class="site-social">
+        <a class="ilm-soc ilm-soc-tg" href="https://t.me/dgegtyn" target="_blank" rel="noopener" aria-label="قناة التليجرام"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.6 4.3 18.5 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7 12.1 2.5 10.7c-1-.3-1-1 .2-1.4l17.8-6.9c.8-.3 1.5.2 1.1 1.9z"/></svg></a>
+        <a class="ilm-soc ilm-soc-wa" href="https://whatsapp.com/channel/0029Vb8Uy73InlqHK4avdM1r" target="_blank" rel="noopener" aria-label="قناة الواتساب"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.35-1.4a9.8 9.8 0 004.69 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.47 2 12.04 2zm5.76 14.06c-.24.68-1.4 1.3-1.94 1.36-.5.05-.96.07-1.5-.1a13.6 13.6 0 01-4.2-2.72 11.3 11.3 0 01-2.3-3.4c-.24-.6-.3-1.16-.16-1.7.13-.5.6-1.1.86-1.32.24-.22.5-.26.68-.26l.5.01c.16 0 .38-.06.58.44l.8 1.94c.07.16.11.34.02.53-.1.2-.44.62-.62.83-.1.12-.24.24-.1.5.14.26.6 1 1.28 1.6.86.8 1.6 1.06 1.84 1.18.24.12.38.1.52-.06.14-.16.6-.7.76-.94.16-.24.32-.2.54-.12l1.9.9c.24.12.4.18.46.28.06.1.06.6-.18 1.28z"/></svg></a>
+      </div>
     </div>
-
-    <div class="wheel-screen" id="lettersScreen" hidden>
-      <div class="letters-grid" id="lettersGrid"></div>
-      <button id="lettersBack" class="btn-ghost" type="button">العودة إلى الاختيار</button>
-    </div>
-
-    </div>
-
   </div>
-</div>
+</main>
 
-<div id="stage" class="stage" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" hidden>
-  <div class="stage-back" id="stageBack"></div>
+<!-- اختر رقمًا -->
+<section id="grid" class="screen" aria-label="اختر رقمًا" tabindex="-1" hidden>
+  <div class="page">
+    <header class="head">
+      <button class="brand-btn" type="button" data-close aria-label="العودة إلى الشاشة الرئيسية">
+        <img class="brand-logo" src="assets/img/logo.webp" alt="" width="60" height="60">
+        <span><span class="brand-name">دقيقتين</span><span class="brand-sub">فائدة في دقيقتين</span></span>
+      </button>
+      <span class="count" id="count"></span>
+    </header>
+    <p class="hint">اختر رقمًا فتُفتح لك بطاقة فيها فائدة، ولكل زيارة توزيع جديد.</p>
+    <div id="deck" class="deck"></div>
+  </div>
+</section>
+
+<!-- أدِر العجلة -->
+<section id="wheelScreen" class="screen center" aria-label="أدِر العجلة" tabindex="-1" hidden>
+  <div class="center-box">
+    <div class="wheel-wrap"><span class="wheel-disc"><canvas id="wheel" width="720" height="720" role="img" aria-label="عجلة الفوائد"></canvas></span><span class="wheel-pin" aria-hidden="true"></span></div>
+    <button id="spinBtn" class="btn btn-go btn-wide" type="button">أدِر العجلة</button>
+    <button class="btn-ghost" type="button" data-close>العودة إلى الاختيار</button>
+  </div>
+</section>
+
+<!-- اختر حرفًا -->
+<section id="lettersScreen" class="screen center" aria-label="اختر حرفًا" tabindex="-1" hidden>
+  <div class="center-box">
+    <h2 class="screen-title">اختر حرفًا</h2>
+    <p class="hint">الجواب يبدأ بالحرف المختار</p>
+    <div class="letters-grid" id="lettersGrid"></div>
+    <button class="btn-ghost" type="button" data-close>العودة إلى الاختيار</button>
+  </div>
+</section>
+
+<!-- فاصل تنشيطي -->
+<section id="games" class="screen bars games" aria-label="فاصل تنشيطي" tabindex="-1" hidden>
+  <header class="top-bar"><button class="back-btn" type="button" data-close>رجوع</button><h2>فاصل تنشيطي</h2></header>
+  <div class="games-body">
+    <div class="gswitch" role="tablist" aria-label="اللعبة">
+      <button id="gameXo" type="button" role="tab" aria-selected="true">إكس-أو</button>
+      <button id="gameFour" type="button" role="tab" aria-selected="false">أربعة في خط</button>
+    </div>
+    <p class="games-status" id="gamesStatus" role="status"></p>
+    <div class="gboard" id="gamesBoard"></div>
+    <button id="gamesReset" class="btn btn-go btn-wide" type="button">إعادة اللعب</button>
+  </div>
+</section>
+
+<!-- كل البطاقات -->
+<section id="studio" class="screen bars" aria-label="كل البطاقات" tabindex="-1" hidden>
+  <header class="top-bar">
+    <button class="back-btn" type="button" data-close>رجوع</button>
+    <h2>كل البطاقات</h2>
+    <button id="studioCustom" class="pill" type="button">تخصيص الكتب <span aria-hidden="true">▾</span></button>
+    <span class="count" id="studioCount"></span>
+  </header>
+  <div class="studio-scroll" id="studioScroll"></div>
+</section>
+
+<!-- البطاقة -->
+<section id="stage" class="stage" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" tabindex="-1" hidden>
   <div class="stage-wrap">
-    <canvas id="cardPreview" class="card-preview" hidden aria-hidden="true"></canvas>
-    <canvas id="cardLive" class="card-live" aria-hidden="true"></canvas>
-    <article id="card" class="card" aria-live="polite"></article>
-    <div class="stage-foot" id="stageFoot">
-      <div class="actions" id="actions" hidden>
+    <div class="card-box" id="cardBox">
+      <canvas id="card" width="1080" height="1350" aria-hidden="true"></canvas>
+      <div class="card-wait" id="cardWait"></div>
+    </div>
+    <p id="cardText" class="sr-only" aria-live="polite"></p>
+    <div class="stage-foot">
+      <div class="card-bar">
+        <span class="card-no" id="cardNo"></span>
+        <button class="card-turn" id="turnBtn" type="button" aria-label="تدوير البطاقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="actions" id="actions">
         <button id="saveBtn" class="btn btn-gold" type="button">حفظ على الجهاز</button>
         <button id="shareBtn" class="btn btn-go" type="button">مشاركة</button>
       </div>
-      <div class="foot-row">
-        <button id="cardStyleBtn" class="btn-style" type="button">تخصيص</button>
-        <button id="closeBtn" class="btn-close" type="button">إغلاق</button>
+      <div class="actions" id="footRow">
+        <button id="styleBtn" class="round-btn round-style" type="button">تخصيص</button>
+        <button id="prevBtn" class="round-btn" type="button">السابق</button>
+        <button id="closeBtn" class="round-btn" type="button" data-close>إغلاق</button>
+        <button id="nextBtn" class="round-btn" type="button">التالي</button>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="تخصيص الفوائد" hidden>
-  <div class="sheet-back" id="sheetBack"></div>
+<!-- تخصيص البطاقة -->
+<section id="styleSheet" class="sheet style-sheet" role="dialog" aria-modal="true" aria-label="تخصيص البطاقة" tabindex="-1" hidden>
   <div class="sheet-panel">
-    <h2 class="sheet-title" id="sheetTitle">اختر الكتب</h2>
-    <p class="sheet-hint" id="sheetHint">الكتب المختارة هي التي تفتح في «اختر رقم» و«أدر العجلة» و«اختر حرفًا»، وتبقى محفوظة على جهازك إلى أن تغيّرها.</p>
-    <div class="sheet-tools">
-      <button id="selAll" class="tool-btn" type="button">حدد الكل</button>
-      <button id="selNone" class="tool-btn" type="button">إلغاء التحديد</button>
-      <button id="sheetReset" class="tool-btn tool-btn-reset" type="button" hidden>المواسم والمناسبات</button>
-    </div>
-    <div class="sheet-list" id="sheetList"></div>
-    <button id="sheetApply" class="btn btn-go sheet-apply" type="button">حفظ</button>
-  </div>
-</div>
-
-<div id="styleSheet" class="sheet style-sheet" role="dialog" aria-modal="true" aria-label="تخصيص البطاقة" hidden>
-  <div class="sheet-back" id="styleBack"></div>
-  <div class="sheet-panel style-panel">
     <h2 class="sheet-title">تخصيص البطاقة</h2>
     <div class="st-scroll">
-      <section class="st-sec">
-        <span class="st-lbl">لون الخلفية</span>
-        <div class="st-row st-swatches" id="stBg"></div>
-        <label class="st-custom"><span>لون آخر</span><input type="color" id="stBgPick" value="#FBF3DF"></label>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">خلفيات جاهزة</span>
-        <div class="st-row st-bgs" id="stBgs"></div>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">نقشة إسلامية</span>
-        <div class="st-row st-patterns" id="stPatterns"></div>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">الضباب <b id="stBlurVal">٠</b></span>
-        <input class="st-range" type="range" id="stBlur" min="0" max="14" step="1" value="0">
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">سواد الخلفية <b id="stShadeVal">٠٪</b></span>
-        <input class="st-range" type="range" id="stShade" min="0" max="70" step="5" value="0">
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">الخط</span>
-        <div class="st-row st-ftabs" id="stFontTabs"></div>
-        <div class="st-row st-fonts" id="stFonts"></div>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">حجم الخط <b id="stSizeVal">عادي</b></span>
-        <input class="st-range" type="range" id="stSize" min="-3" max="3" step="1" value="0">
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">لون النص</span>
-        <div class="st-row st-textrow">
-          <button type="button" id="stTextAuto" class="st-chip">تلقائي حسب التباين</button>
-          <label class="st-custom"><span>لون</span><input type="color" id="stTextPick" value="#1E1B2E"></label>
-        </div>
-        <div class="st-row st-palette" id="stPalette"></div>
-        <p class="st-note" id="stNote" hidden></p>
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">حدود النص <b id="stStrokeVal">بدون</b></span>
-        <div class="st-row st-strokes" id="stStroke"></div>
-        <input class="st-range" type="range" id="stStrokeW" min="0" max="6" step="1" value="0">
-      </section>
-      <section class="st-sec">
-        <span class="st-lbl">الأنماط المحفوظة</span>
-        <div class="st-row st-presets" id="stPresets"></div>
-        <button type="button" id="stSavePreset" class="btn btn-go st-save-preset">حفظ هذا النمط</button>
-      </section>
+      <div class="st-sec"><span class="st-lbl">لون الخلفية</span>
+        <div class="st-row" id="stBg"></div>
+        <label class="st-custom">لون آخر <input type="color" id="stBgPick" value="#FBF3DF"></label></div>
+      <div class="st-sec"><span class="st-lbl">خلفيات جاهزة</span><div class="st-photos" id="stPhotos"></div></div>
+      <div class="st-sec"><span class="st-lbl">نقشة إسلامية</span><div class="st-row" id="stPatterns"></div></div>
+      <div class="st-sec"><span class="st-lbl" id="stBlurL">الضباب <b id="stBlurVal"></b></span><input class="st-range" type="range" id="stBlur" min="0" max="14" step="1" value="0" aria-labelledby="stBlurL"></div>
+      <div class="st-sec"><span class="st-lbl" id="stShadeL">سواد الخلفية <b id="stShadeVal"></b></span><input class="st-range" type="range" id="stShade" min="0" max="70" step="5" value="0" aria-labelledby="stShadeL"></div>
+      <div class="st-sec"><span class="st-lbl">الخط</span><div class="st-row st-tabs" id="stFontTabs"></div><div class="st-row" id="stFonts"></div></div>
+      <div class="st-sec"><span class="st-lbl" id="stSizeL">حجم الخط <b id="stSizeVal"></b></span><input class="st-range" type="range" id="stSize" min="-3" max="3" step="1" value="0" aria-labelledby="stSizeL"></div>
+      <div class="st-sec"><span class="st-lbl">لون النص</span>
+        <div class="st-row"><button type="button" id="stTextAuto" class="st-chip">تلقائي حسب التباين</button>
+          <label class="st-custom">لون <input type="color" id="stTextPick" value="#1E1B2E"></label></div>
+        <div class="st-row" id="stInks"></div>
+        <p class="st-note" id="stNote" role="status" hidden></p></div>
+      <div class="st-sec"><span class="st-lbl" id="stStrokeWL">حدود النص <b id="stStrokeVal"></b></span><div class="st-row" id="stStroke"></div><input class="st-range" type="range" id="stStrokeW" min="0" max="6" step="1" value="0" aria-labelledby="stStrokeWL"></div>
+      <div class="st-sec"><span class="st-lbl">الأنماط المحفوظة</span><div class="st-row" id="stPresets"></div>
+        <div class="st-save"><input type="text" id="stName" maxlength="24" autocomplete="off" aria-label="اسم النمط"><button type="button" id="stSave" class="tool-btn">حفظ هذا النمط</button></div></div>
     </div>
-    <div class="st-actions">
-      <button type="button" id="stReset" class="tool-btn">إعادة الضبط</button>
-      <button type="button" id="stDone" class="btn btn-go">تم</button>
-    </div>
+    <div class="sheet-tools"><button type="button" id="stReset" class="tool-btn">إعادة الضبط</button><button type="button" id="stDone" class="btn btn-go">تم</button></div>
   </div>
-</div>
+</section>
 
-<div id="studio" class="studio" hidden aria-label="الاستوديو — كل البطاقات كصور">
-  <div class="studio-bar">
-    <button id="studioBack" class="studio-back" type="button">رجوع</button>
-    <span class="studio-title">كل البطاقات</span>
-    <button id="studioCustom" class="studio-custom" type="button" aria-label="تخصيص الكتب">تخصيص الكتب <span aria-hidden="true">▾</span></button>
-    <span class="studio-count" id="studioCount">—</span>
-  </div>
-  <div class="studio-scroll" id="studioScroll"></div>
-</div>
-
- <div id="games" class="games" hidden aria-label="فاصل تنشيطي">
-  <div class="games-bar">
-    <button id="gamesBack" class="studio-back" type="button">رجوع</button>
-    <span class="studio-title">فاصل تنشيطي</span>
-  </div>
-  <div class="games-body">
-    <div class="gswitch" role="tablist">
-      <button id="gameXo" class="gsw on" type="button" role="tab" aria-selected="true">إكس-أو</button>
-      <button id="gameFour" class="gsw" type="button" role="tab" aria-selected="false">أربعة في خط</button>
-    </div>
-    <p class="games-status" id="gamesStatus">دور اللاعب ١</p>
-    <div class="gboard g-xo" id="gamesBoard"></div>
-    <button id="gamesReset" class="btn btn-go games-reset" type="button">إعادة اللعب</button>
-  </div>
-</div>
-<div id="studioView" class="sview" role="dialog" aria-modal="true" aria-label="بطاقة فائدة" hidden>
-  <div class="sview-back" id="studioViewBack"></div>
-  <div class="sview-wrap">
-    <div class="sview-stage">
-      <img id="studioViewImg" alt="بطاقة فائدة" decoding="async">
-      <span class="sview-badge" id="studioViewNo">—</span>
-    </div>
-    <div class="actions">
-      <button id="studioSave" class="btn btn-gold" type="button">حفظ على الجهاز</button>
-      <button id="studioShare" class="btn btn-go" type="button">مشاركة</button>
-      <button id="studioStyle" class="btn-style" type="button">تخصيص</button>
-    </div>
-    <div class="sview-nav">
-      <button id="studioPrev" class="sview-step" type="button" aria-label="البطاقة السابقة">السابق</button>
-      <button id="studioViewClose" class="btn-close" type="button">إغلاق</button>
-      <button id="studioNext" class="sview-step" type="button" aria-label="البطاقة التالية">التالي</button>
-    </div>
-  </div>
-</div>
-
-
-<div id="srcBook" class="sheet" role="dialog" aria-modal="true" aria-label="اختر كتاب الفأل" hidden>
-  <div class="sheet-back" id="srcBookBack"></div>
+<!-- اختر الكتب -->
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden>
+  <div class="veil" data-close></div>
   <div class="sheet-panel">
-    <h2 class="sheet-title">من أي كتاب تريد الفأل؟</h2>
-    <p class="sheet-hint">الفائدة تُسحب من الكتاب الذي تختاره فقط.</p>
-    <div class="sheet-list" id="srcBookList"></div>
-    <button id="srcBookCancel" class="btn-ghost sheet-apply" type="button">رجوع</button>
+    <h2 class="sheet-title" id="sheetTitle">اختر الكتب</h2>
+    <p class="sheet-hint" id="sheetHint"></p>
+    <div class="sheet-tools">
+      <button id="selAll" class="tool-btn" type="button">حدّد الكل</button>
+      <button id="selNone" class="tool-btn" type="button">إلغاء التحديد</button>
+      <button id="sheetSeasons" class="tool-btn tool-green" type="button"></button>
+    </div>
+    <div class="sheet-list" id="sheetList"></div>
+    <button id="sheetApply" class="btn btn-go btn-wide" type="button">حفظ</button>
   </div>
-</div>
-<div id="installBar" class="install-bar" hidden role="region" aria-label="تثبيت التطبيق">
-  <p class="install-txt">ثبّت «دقيقتين» على جهازك للوصول السريع</p>
-  <div class="install-acts">
-    <button id="installNow" class="btn btn-go" type="button">ثبت الآن</button>
-    <button id="installLater" class="btn-ghost" type="button">لاحقًا</button>
-    <button id="installClose" class="install-x" type="button" aria-label="إغلاق">×</button>
+</section>
+
+<!-- إشعارات الفوائد -->
+<section id="notifSheet" class="sheet small" role="dialog" aria-modal="true" aria-label="إشعارات الفوائد" tabindex="-1" hidden>
+  <div class="veil" data-close></div>
+  <div class="sheet-panel">
+    <div class="notif-card">
+      <span class="notif-ico" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8v3.1L4.6 15.4h14.8l-1.6-3.3V9A5.8 5.8 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      <b id="notifTitle"></b>
+      <p id="notifDesc"></p>
+      <button id="notifBtn" class="btn btn-go" type="button">تفعيل</button>
+      <p class="notif-fine" id="notifFine"></p>
+    </div>
+    <button class="btn-ghost" type="button" data-close>إغلاق</button>
   </div>
-</div>
-<div id="shareFb" class="share-fb" role="dialog" aria-modal="true" aria-label="نص المشاركة" hidden>
-  <div class="share-fb-back" id="shareFbBack"></div>
-  <div class="share-fb-panel">
+</section>
+
+<!-- نص المشاركة، إن لم يسمح المتصفح بالنسخ -->
+<section id="shareBox" class="sheet small" role="dialog" aria-modal="true" aria-label="نص المشاركة" tabindex="-1" hidden>
+  <div class="veil" data-close></div>
+  <div class="sheet-panel">
     <h2 class="sheet-title">انسخ النص يدويًا</h2>
-    <p class="sheet-hint">حدّد النص ثم اضغط نسخ من قائمة المتصفح.</p>
-    <textarea id="shareFbText" class="share-fb-text" readonly rows="8"></textarea>
-    <button id="shareFbClose" class="btn btn-go" type="button">تم</button>
+    <p class="sheet-hint">حدّد النص ثم اضغط «نسخ» من قائمة المتصفح.</p>
+    <textarea id="shareText" class="share-text" readonly rows="8" aria-label="نص المشاركة"></textarea>
+    <button class="btn btn-go btn-wide" type="button" data-close>تم</button>
   </div>
-</div>
-<div id="notifSheet" class="sheet" role="dialog" aria-modal="true" aria-label="إشعارات الفوائد" hidden>
-  <div class="sheet-back" id="notifSheetBack"></div>
-  <div class="sheet-panel notif-panel">
-    <section class="notif-card" id="notifCard" hidden aria-label="تفعيل الإشعارات">
-      <div class="notif-row">
-        <span class="notif-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8v3.1L4.6 15.4h14.8l-1.6-3.3V9A5.8 5.8 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-        <span class="notif-txt">
-          <b id="notifTitle">فعّل الإشعارات</b>
-          <span id="notifDesc">فائدة قصيرة تصلك كل ست ساعات تقريبًا، ولا شيء غيرها.</span>
-        </span>
-        <button id="notifBtn" class="notif-btn" type="button">تفعيل</button>
-      </div>
-      <p class="notif-fine" id="notifFine">فعّل الإشعارات ليصلك من هذا الموقع فائدة قصيرة بين حين وآخر، تذكّرك بما ينفعك في دقيقتين.</p>
-    </section>
+</section>
 
-    <button id="notifSheetClose" class="btn-ghost" type="button">إغلاق</button>
-  </div>
+<div id="installBar" class="install-bar" role="region" aria-label="تثبيت التطبيق" hidden>
+  <p>ثبّت «دقيقتين» على جهازك للوصول السريع</p>
+  <div><button id="installNow" class="btn btn-go" type="button">ثبّت الآن</button><button id="installLater" class="btn-ghost" type="button">لاحقًا</button><button id="installClose" class="install-x" type="button" aria-label="إغلاق">×</button></div>
 </div>
-<div id="toast" class="toast" hidden></div>
-<canvas id="canvas" width="1080" height="1350" hidden></canvas>
-
-<script src="assets/js/app.js?v=27"></script>
-<script defer src="assets/js/notif.js?v=27"></script>
-<script src="assets/js/ilm.js?v=27"></script>
-<script>
-/* حارس التحديث: لو اشتغلت نسخة قديمة من app.js مع هذه الصفحة الجديدة
-   (كاش قديم مثلًا)، ننضّف الكاش والـservice worker ونعيد التحميل مرة واحدة
-   بدل ما الأزرار تفضل ميتة من غير ما حد يعرف. */
-(function () {
-  function heal() {
-    try {
-      if (sessionStorage.getItem('dq-heal') === '1') return;
-      sessionStorage.setItem('dq-heal', '1');
-    } catch (e) {}
-    var done = function () { location.replace(location.pathname + '?r=' + Date.now()); };
-    var jobs = [];
-    try {
-      if (window.caches && caches.keys) {
-        jobs.push(caches.keys().then(function (ks) {
-          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-        }).catch(function () {}));
-      }
-    } catch (e) {}
-    try {
-      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
-        }).catch(function () {}));
-      }
-    } catch (e) {}
-    if (!jobs.length) { done(); return; }
-    Promise.all(jobs).then(done, done);
-  }
-  function check() { if (!window.__dqReady) heal(); }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(check, 1200); });
-  } else {
-    setTimeout(check, 1200);
-  }
-})();
-</script>
+<div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

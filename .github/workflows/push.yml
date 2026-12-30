@@ -13,19 +13,20 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
+      # الموقع يرسل ٤٠ إشعارًا في كل نداء، فنكرر النداء حتى يصل الجميعَ الفائدةُ نفسها
       - name: Ask the site to send one short benefit
         run: |
           set -euo pipefail
           TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=daqiqatayn" | jq -r .value)
-          echo "oidc token length: ${#TOKEN}"
-          CODE=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST \
-            https://daqiqatayn.pages.dev/api/push?action=send \
-            -H "Authorization: Bearer ${TOKEN}")
-          echo "http status: ${CODE}"
-          cat /tmp/out.json
-          echo "http_status=${CODE}" >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat /tmp/out.json >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          [ "$CODE" = "200" ] || exit 1
+          BODY='{}'
+          for i in $(seq 1 200); do
+            CODE=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST \
+              'https://daqiqatayn.pages.dev/api/push?action=send' \
+              -H "Authorization: Bearer ${TOKEN}" -H 'Content-Type: application/json' -d "${BODY}")
+            echo "batch ${i}: http ${CODE}"
+            cat /tmp/out.json; echo
+            [ "${CODE}" = "200" ] || exit 1
+            [ "$(jq -r .next /tmp/out.json)" != "null" ] || break
+            BODY=$(jq -c '{next, text}' /tmp/out.json)
+          done
