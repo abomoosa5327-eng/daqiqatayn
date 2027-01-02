@@ -204,6 +204,11 @@ button:disabled{cursor:default}
 .ba:active{transform:translateY(2px);box-shadow:none}
 .ba svg{flex:none;width:16px;height:16px}
 .ba-notif{color:var(--green-ink);border-color:var(--ok-line)}
+/* زر التثبيت: حالة «مثبت» بعد التثبيت (علامة صح ولون أخضر، بنفس شكل البطاقة) */
+.ba-install .ico-ok{display:none}
+.ba-install.is-done{color:var(--green-ink);border-color:var(--ok-line);background:var(--ok);cursor:default}
+.ba-install.is-done .ico-dl{display:none}
+.ba-install.is-done .ico-ok{display:block}
 .install-note{max-width:460px;padding:9px 16px;border-radius:14px;background:var(--ok);border:1px solid var(--ok-line);color:var(--green-ink);font-weight:700;font-size:13.5px;text-align:center}
 .site-logos{display:flex;justify-content:center;gap:18px;margin-top:4px}
 .site-logo{display:grid;justify-items:center;gap:6px;font-weight:800;font-size:13.5px;line-height:1.4;color:var(--navy)}
